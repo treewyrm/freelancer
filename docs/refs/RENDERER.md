@@ -72,6 +72,27 @@ So there is a reflection to place, and where you put it is the choice:
 Both rows are `gl.CCW` — the reflection decides the winding either way. What they trade off is
 whether the imported data still matches the file, which is why the first is the one to take.
 
+Both rows assume a view built the D3DX way. **Keep the engine's own view and there is nothing to
+negate.** `Mᵀ·(p − position)` is right-handed and looks down −Z, and `set_view`'s Z flip cancels
+against the left-handed projection, so the whole thing is an ordinary right-handed GL perspective with
+positions verbatim, both scales positive and `gl.CCW`:
+
+```
+x = (cot / aspect)   y = cot   z = −(far + near) / (far − near)   w row = −z
+z translation = −2 · far · near / (far − near)
+cot = aspect / tan(fovh)
+```
+
+Its window depth is also D3D's: GL's clip z is `2·z − w` of D3D's, so `z / w` lands on the same number.
+Measured on a `d3d8log` capture of `li_elite`: x, y and w match retail's `p · world · view · projection`
+at every root-part vertex, and z after that remap, to within 0.1%. That camera is at the origin with
+identity orientation, so a turned camera rests on the code above and not yet on a capture.
+
+**The device's pixel centres are not GL's.** D3D8 samples pixels at integer coordinates and GL at half,
+so to land on the same pixels shift clip space: `x + w/W`, `y − w/H`. Retail's own screen quads sit at
+`n.5` for this reason. Measured on a `d3d8log` screenshot of `li_elite` under a turned camera: mean
+worst-channel difference over the hull falls from 8.55 of 255 to 1.55 with the shift.
+
 Why the reflection flips the winding: GL decides facing from the signed area in window coordinates. A
 left-handed view space projected onto GL's left-handed NDC preserves handedness, so a triangle whose
 right-handed normal faces the camera would arrive clockwise — and negating the x column mirrors that
@@ -232,6 +253,17 @@ device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,
   startIndex,                                    // ref.indexStart + Σ prior elementCount
   group.elementCount / 3);
 ```
+
+That is equivalent, not literal. The game keeps `ref.vertexStart` as `BaseVertexIndex` in `SetIndices`,
+with `group.vertexStart` already added into the indices in its index buffer and passed as `MinIndex`.
+In a `d3d8log` capture of `li_elite`, the group at file index 3276 draws with base 2046, `MinIndex` 168
+and indices starting at 168, where the form above would have base 2214 and indices from 0. Each index
+reaches the same absolute vertex, so only a comparison of raw draw parameters sees the difference.
+
+**A mesh's name does not identify its contents across files.** 8,792 of the 9,322 references find their
+mesh in their own file, and the other 530 elsewhere. Copies of a name can differ:
+`data.ships.utility.freight_train.freight_trainx2.lod0-112.vms` in one file holds 3,827 vertices, too few
+for a reference that needs 4,035 from a copy in another. So look in a reference's own file first.
 
 `getMeshDraw` in `src/vmesh/library.ts` yields exactly those four numbers, per group: `startIndex`,
 `elementCount`, `baseVertex` — the sum above, not `group.vertexStart` alone — and `numVertices`. It
@@ -592,9 +624,11 @@ The atmosphere writes, per vertex of the unit sphere `P`, with `r` the shell's r
     u  = P·n ≥ r/d  ?  Fade · k³ · (P·n − r/d) / (1 − r/d)  :  0
     v  = k³ < 0.5   ?  2 · (1 − Alpha) · k³                   :  1 − Alpha
 
-The nomad hull samples `Nt` at `ratio = (dot(view, N) + 1) / 2` and `v = 1 − fmod(time, 5) / 5`.
-`view` is the camera's forward carried into object space, one vector per draw (`0x66f903c`). `time`
-advances every frame unconditionally (`0x66f88c7`). The hull's alpha is `Dt.a × Nt.a`.
+The nomad hull samples `Nt` at `ratio = (dot(view, N) + 1) / 2` and `v = 1`. `view` is the camera's
+forward carried into object space, one vector per draw (`0x66f903c`). `flmaterials.dll` computes
+`v = 1 − fmod(time, 5) / 5`, but `time` only moves by the delta given to the material's update
+(`0x66f88c7`), and the game's callers pass 0 (`Freelancer.exe` `0x41af28`, `0x5b42ed`), so the ramp never
+scrolls. The hull's alpha is `Dt.a × Nt.a`.
 
 **Environment maps are the archetype's, not the model's.** `envmap_material` names a cube texture;
 absent means no envmap (`Freelancer.exe` `0x406dc0`, `0x4068d0`). `GameObject::render` (`0x539980`)
@@ -607,6 +641,9 @@ alpha `MODULATE`, indexed by `TCI_CAMERASPACEREFLECTIONVECTOR` with no texture m
 `BtDetailMapMaterial`, `DetailMapMaterial` and the nomad hull take no envmap, the three two-pass planet
 classes rewrite it, and every `*OcOt` type loses it because its `BatchedMaterial` wrapper re-runs the
 inner apply on draw (`0x6ec958f`). Glass takes the envmap on its outside pass only.
+Under Parallels' D3D8 the outside pass shows no reflection, though `envmapglass` is bound and the stage is on:
+glass is the one class with an empty stage 0, and each canopy pixel solves to a flat cube of 0.5. That may
+be the translator, not the game, so check it against a real GPU before drawing either way.
 
 ## 7. Textures
 
@@ -639,12 +676,27 @@ Things that will bite:
   well: `compressedTexImage2D` raises `INVALID_OPERATION` when it is set.
 - **`UNPACK_ALIGNMENT` must be 1 for `rgb24_888`.** Rows are `width * 3` bytes, which is not a
   multiple of 4 for most widths, and the default alignment of 4 shears the image.
+- **Channel order depends on storage.** The Targa reader hands back RGB(A) at 24 and 32 bits, but a
+  16-bit Targa and a `MIPS` or `CUBE` surface are raw D3D memory: `rgb16_555` is X1R5G5B5,
+  `rgba32_8888` is BGRA and `rgba16_5551` is A1R5G5B5, alpha in the top bit
+  where GL's `UNSIGNED_SHORT_5_5_5_1` has it in the bottom. Swap and rotate before uploading those.
+- **The game's device doesn't hold Targas without alpha as RGB-888.** Colour-mapped and 24-bit chains
+  arrive as `D3DFMT_R5G6B5`, each channel `floor(c × max / 255 + 0.5)`: rounded, not truncated. So
+  upload `RGB565` from those values to get the same texels. Measured against content hashes in
+  `d3d8log` captures of the retail menu, at every level of seven textures: five colour-mapped, two
+  24-bit. A 16-bit Targa arrives the same way from its 5-bit channels, green widened to 6 bits as
+  `g << 1 | g >> 4`: every level of `code_beam`, captured in the webgl2 project's `beam_shots`.
+- **Retail's cubes have one level on disk and seven on the device.** D3DX fills the chain on load, each
+  level a 2×2 box of the one above with `(a + b + c + d + 2) >> 2` per channel, down to 1×1. The same
+  captures match this at every level of both cubes. Flat textures gain no levels: the device's count
+  equals the file's in everything captured, including single-level Targas.
 - **Mip chains are usually incomplete.** 4,394 stop at 4×4 (six more at 8×4) and 807 hold a single
   level. Set `TEXTURE_MAX_LEVEL` to `levels - 1`, or allocate with `texStorage2D` at exactly that
   count — otherwise the texture is incomplete and samples black. `generateMipmap` is not an option
   for compressed data and would be wrong for the rest.
 - All retail textures are power-of-two; 20 are non-square. WebGL2 handles both, and `RGB565`, `RGBA4`
-  and `RGB5_A1` are core sized formats, so the 16-bit entries need no expansion.
+  and `RGB5_A1` are core sized formats, so the 16-bit entries need no expansion, though `rgba16_5551`
+  still needs its bits rotating.
 - 12 entries are animated — a `Frame rects` table over sibling atlas entries. Resolve the frame to a
   UV rect at bind time; the sheet is an ordinary texture, and **frame V is ordinary V** — provided
   the atlas was uploaded as the game loads it. All seven tiled atlases are top-left Targas; upload one

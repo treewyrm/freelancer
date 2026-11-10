@@ -230,8 +230,9 @@ describe('readMIPS', () => {
     }
   })
 
-  it('recognises the uncompressed masks, including the two retail never authored', () => {
+  it('recognises the uncompressed masks, including the three retail never authored', () => {
     const masks = [
+      [16, [0x7c00, 0x3e0, 0x1f, 0], 'rgb16_555'],
       [16, [0xf800, 0x7e0, 0x1f, 0], 'rgb16_565'],
       [16, [0xf00, 0xf0, 0xf, 0xf000], 'rgba16_4444'],
       [16, [0x7c00, 0x3e0, 0x1f, 0x8000], 'rgba16_5551'],
@@ -350,14 +351,15 @@ describe('readTargaImage', () => {
     strictEqual(image.depth, 24)
   })
 
-  it('expands a 16-bit 5551 image into 24-bit RGB', () => {
-    // 0x7c00 is red at full intensity, stored little-endian.
+  // Retail uploads the 5-bit channels themselves (`GetTgaSourceFormat`), so widening here would lose them.
+  it('keeps a 16-bit image as stored, little-endian X1R5G5B5', () => {
     const image = readTargaImage(
       BufferView.from(targa({ width: 1, height: 1, depth: 16, pixels: [0x00, 0x7c] })),
     )
 
-    deepStrictEqual([...image.bitmap], [0xff, 0, 0])
-    strictEqual(image.depth, 24, 'a 16-bit image is expanded rather than reported as 16-bit')
+    deepStrictEqual([...image.bitmap], [0x00, 0x7c])
+    strictEqual(image.depth, 16)
+    strictEqual(image.attributes, 0)
   })
 
   // Retail is uniformly 8-bit indices into 256 BGR-888 entries.
@@ -456,6 +458,24 @@ describe('readMIP', () => {
             new File('MIP1', level(1, 1, false, 32)),
           ),
         ),
+      RangeError,
+    )
+  })
+
+  it('reads a 16-bit chain as X1R5G5B5, or A1R5G5B5 with one attribute bit', () => {
+    const level = (attributes: number) => {
+      const buffer = targa({ width: 1, height: 1, depth: 16, pixels: [0x34, 0x92] })
+      buffer[17]! |= attributes
+      return buffer
+    }
+
+    const opaque = readMIP(entry('texture', new File('MIP0', level(0))))
+    strictEqual(opaque?.format, 'rgb16_555')
+    deepStrictEqual([...opaque.levels[0]!], [0x34, 0x92])
+    strictEqual(readMIP(entry('texture', new File('MIP0', level(1))))?.format, 'rgba16_5551')
+
+    throws(
+      () => readMIP(entry('texture', new File('MIP0', level(0)), new File('MIP1', level(1)))),
       RangeError,
     )
   })
@@ -701,10 +721,23 @@ describe('writeTargaImage', () => {
     deepStrictEqual([...image.bitmap], [...bitmap])
   })
 
-  // 16-bit sources are expanded to 24-bit on read and the palette of a colour-mapped image is
-  // not carried at all, so neither can be written back in its original form.
+  it('writes a 16-bit image as stored, with its attribute bits', () => {
+    const bitmap = new Uint8Array([0x34, 0x92])
+
+    for (const attributes of [0, 1]) {
+      const image = readTargaImage(
+        writeTargaImage({ width: 1, height: 1, depth: 16, flip: true, attributes, bitmap }),
+      )
+
+      deepStrictEqual([...image.bitmap], [...bitmap])
+      strictEqual(image.attributes, attributes)
+      strictEqual(image.flip, true)
+    }
+  })
+
+  // The palette of a colour-mapped image is not carried at all, so it cannot be written back.
   it('refuses a depth it cannot store, rather than guessing at a palette', () => {
-    for (const depth of [8, 16]) {
+    for (const depth of [8, 15]) {
       throws(
         () =>
           writeTargaImage({
@@ -734,6 +767,7 @@ describe('writeMIPS', () => {
       dxt1: 8,
       dxt3: 16,
       dxt5: 16,
+      rgb16_555: 32,
       rgb16_565: 32,
       rgba16_4444: 32,
       rgba16_5551: 32,
@@ -808,8 +842,21 @@ describe('writeMIP', () => {
     strictEqual(readMIP(entry('texture', ...writeMIP(texture)))?.format, 'rgba32_8888')
   })
 
+  it('keeps a 16-bit chain 16-bit, alpha in its attribute bit', () => {
+    for (const format of ['rgb16_555', 'rgba16_5551'] as const) {
+      const texture = {
+        ...image(format, { width: 2, height: 2, bytes: [8] }),
+        storage: 'targa' as const,
+      }
+      const written = readMIP(entry('texture', ...writeMIP(texture)))
+
+      strictEqual(written?.format, format)
+      deepStrictEqual(written.levels, texture.levels)
+    }
+  })
+
   it('refuses the formats a Targa cannot hold', () => {
-    for (const type of ['dxt1', 'dxt5', 'rgb16_565', 'rgba16_5551'] as const)
+    for (const type of ['dxt1', 'dxt5', 'rgb16_565', 'rgba16_4444'] as const)
       throws(() => writeMIP(image(type, { bytes: [64] })), RangeError)
   })
 })

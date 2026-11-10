@@ -97,10 +97,12 @@ where `w * h * bitCount >> 3` is still correct.
 `MIP0`, `MIP1`, … each hold a complete uncompressed `.tga`, one per mip level, largest first. Only
 two of the seven Targa image types occur: colour-mapped (1) and RGB (2); RLE variants are rejected.
 
-Targa stores colour BGR-first, so 24- and 32-bit images are channel-swapped on read and 16-bit
-images are expanded to 24-bit RGB. A texture's `depth` is therefore never 16 by the time it leaves
-the reader. Colour maps are normalised to RGB order once, up front, so expanding the index map is a
-straight copy.
+Targa stores colour BGR-first, so 24- and 32-bit images are channel-swapped on read. A 16-bit image
+keeps its stored pixels, little-endian `X1R5G5B5`: retail's loader reads every one as 5-5-5 with no
+alpha (`GetTgaSourceFormat`, `shading.dll`) and uploads the 5-bit channels, which widening to 8 bits
+here would lose. It reads as `rgb16_555`, or as `rgba16_5551` where the descriptor declares one
+attribute bit, as the Targa specification has it; none in retail does. Colour maps are normalised to
+RGB order once, up front, so expanding the index map is a straight copy.
 
 Trailing bytes past the pixel data — the 26-byte v2 footer six retail Targas carry — are ignored.
 
@@ -217,8 +219,8 @@ The embedded digits are an export timestamp in `YYMMDDHHMMSS` form — `02112117
 `readTextureLibrary` attempts every entry and then throws a single `AggregateError` naming each that
 failed, so one malformed texture does not hide the rest of the library.
 
-The writers refuse what they cannot express: a block-compressed or 16-bit texture stored as a Targa
-chain, a bottom-up bitmap stored as a DirectDrawSurface (DDS is top-down unconditionally), a mip
+The writers refuse what they cannot express: a block-compressed, `rgb16_565` or `rgba16_4444`
+texture stored as a Targa chain, a bottom-up bitmap stored as a DirectDrawSurface (DDS is top-down unconditionally), a mip
 level whose buffer does not match the dimensions it would be read back at, a surface count that is
 neither one nor six, or a set of cubemap faces whose chains disagree in length.
 
@@ -291,7 +293,7 @@ only.
 | `swapRB16`               | function  | Swap red and blue in a 16-bit ARGB-1555 value.                                     |
 | `swapRB24`               | function  | Swap red and blue in a 24-bit RGB value.                                           |
 | `swapRB32`               | function  | Swap red and blue in a 32-bit ARGB value.                                          |
-| `TargaBitmap`            | interface | `TargaPixels & { flip: boolean }` — origin reported as read, rows never reordered. |
+| `TargaBitmap`            | interface | `TargaPixels & { flip, attributes }` — origin and attribute bits as read.          |
 | `TargaPixels`            | interface | `width`, `height`, `depth`, and the pixel bytes.                                   |
 | `Texture`                | interface | A flat texture (`type: 'image'`): one mip chain, as a DirectDrawSurface or Targas. |
 | `TextureEntry`           | type      | Any entry a `Texture library` holds, told apart by `type`.                         |
@@ -334,14 +336,15 @@ inside an `openFLAME 3D N-mesh` tree. No name collision occurs inside any librar
 Four entries carry both a `MIPS` and a `MIP0..n` chain; `MIPS` wins, the Targa chain is never
 decoded, and — since writing follows what was read — it is dropped on the way back out.
 
-Seven pixel formats, and the animated entries that carry none:
+Eight pixel formats, and the animated entries that carry none:
 
 | `format`      | Count | Source                                             |
 | ------------- | ----- | -------------------------------------------------- |
 | `dxt1`        | 4,230 | `MIPS`                                             |
-| `rgb24_888`   | 1,789 | 1,787 Targa + 2 `MIPS`                             |
+| `rgb24_888`   | 1,687 | 1,685 Targa + 2 `MIPS`                             |
 | `rgba32_8888` | 613   | Targa                                              |
 | `dxt3`        | 129   | `MIPS`                                             |
+| `rgb16_555`   | 102   | Targa                                              |
 | `dxt5`        | 42    | `MIPS`                                             |
 | `rgba16_5551` | 24    | `MIPS`                                             |
 | `rgb16_565`   | 20    | `MIPS`                                             |
@@ -365,8 +368,8 @@ The single-level outlier is `FX/plasmaring.txm :: plasmaring`.
 
 ### Uncompressed pixel formats
 
-Retail authored only three, all recognised by `getTypeByMask` alongside two it never used
-(`rgba16_4444` and `rgba32_8888`):
+Retail authored only three, all recognised by `getTypeByMask` alongside three it never used
+(`rgb16_555`, `rgba16_4444` and `rgba32_8888`):
 
 | Bits | R        | G      | B    | A      | Count | Type          |
 | ---- | -------- | ------ | ---- | ------ | ----- | ------------- |
@@ -380,7 +383,7 @@ Retail authored only three, all recognised by `getTypeByMask` alongside two it n
 | ---------------- | ------ | ------------- |
 | 8-bit colour map | 11,351 | `rgb24_888`   |
 | 32-bit BGRA      | 2,078  | `rgba32_8888` |
-| 16-bit BGRA-5551 | 219    | `rgb24_888`   |
+| 16-bit XRGB-1555 | 219    | `rgb16_555`   |
 | 24-bit BGR       | 140    | `rgb24_888`   |
 
 Every colour map in retail is 256 entries of BGR-888 with 8-bit indices, so the 16-bit palette branch
@@ -456,13 +459,12 @@ DcDtOcOt 631   DcDtEcOcOt 168   DcDtEcOcOtTwo 55   DcDtOcOtTwo 35   DcDtBtOcOtTw
 ### Round-trip
 
 All 4,447 DirectDrawSurfaces, both cubemaps and all 12 animated textures write back byte for byte. Of
-the 2,400 Targa chains, 629 come back byte for byte; the rest cannot, for reasons the corpus test
+the 2,400 Targa chains, 731 come back byte for byte; the rest cannot, for reasons the corpus test
 requires every difference to have:
 
 | Reason         | Chains | Why                                                                                                                 |
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
 | Colour map     | 1,668  | The palette is not carried on `TargaPixels`; re-quantizing 16.7M colours down to 256 is a lossy guess this library does not make |
-| 16-bit         | 102    | Expanded to 24-bit on read, and the expansion does not invert                                                       |
 | Attribute bits | 1      | `SOLAR/RINGS/rings.txm :: ringdetail`, the one chain declaring its 8 alpha bits (and the one carrying a v2 footer)  |
 
 Those files come back larger, with the same pixels — a colour-mapped 256×256 level becomes a 24-bit

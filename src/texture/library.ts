@@ -23,6 +23,7 @@ export function readMIP(parent: Directory): Texture | undefined {
   let height: number | undefined
   let depth: number | undefined
   let flip: boolean | undefined
+  let attributes: number | undefined
   let format: TextureFormat = 'none'
 
   const levels: Uint8Array[] = []
@@ -40,18 +41,20 @@ export function readMIP(parent: Directory): Texture | undefined {
     height ??= image.height
     depth ??= image.depth
     flip ??= image.flip
+    attributes ??= image.attributes
 
     if (depth !== image.depth) throw new RangeError(`Invalid bit depth on level ${level}`)
     if (flip !== image.flip) throw new RangeError(`Invalid vertical origin on level ${level}`)
+    if (depth === 16 && attributes !== image.attributes)
+      throw new RangeError(`Invalid attribute bits on level ${level}`)
 
     levels[level] = image.bitmap
   }
 
   if (!width || !height || !depth) return
 
-  // Set type according to bit depth.
-  // Note: depth === 16 should not occur as readTarga is expected to expand 16-bit images to 24.
-  if (depth === 16) format = 'rgba16_5551'
+  // A 16-bit Targa's top bit is alpha only where the descriptor declares one attribute bit.
+  if (depth === 16) format = attributes === 1 ? 'rgba16_5551' : 'rgb16_555'
   else if (depth === 24) format = 'rgb24_888'
   else if (depth === 32) format = 'rgba32_8888'
   else throw new RangeError(`Invalid targa mipmap bit depth: ${depth}`)
@@ -81,8 +84,16 @@ export function writeMIP(texture: Texture): File[] {
   const { format, width, height, flip, levels } = texture
 
   let depth: number
+  let attributes = 0
 
   switch (format) {
+    case 'rgb16_555':
+      depth = 16
+      break
+    case 'rgba16_5551':
+      depth = 16
+      attributes = 1
+      break
     case 'rgb24_888':
       depth = 24
       break
@@ -102,6 +113,7 @@ export function writeMIP(texture: Texture): File[] {
           height: Math.max(1, height >> level),
           depth,
           flip,
+          attributes,
           bitmap,
         }),
       ),
@@ -110,6 +122,8 @@ export function writeMIP(texture: Texture): File[] {
 
 const getFormatByMask = (r: number, g: number, b: number, a: number): TextureFormat => {
   switch (true) {
+    case r === 0x7c00 && g === 0x3e0 && b === 0x1f && a === 0:
+      return 'rgb16_555'
     case r === 0xf800 && g === 0x7e0 && b === 0x1f && a === 0:
       return 'rgb16_565'
     case r === 0xf00 && g === 0xf0 && b === 0xf && a === 0xf000:
@@ -209,6 +223,8 @@ export function readMIPS(parent: Directory): Texture | undefined {
 /** Pixel format {@link getFormatByMask} would decode back into the given texture format. */
 const getMaskByFormat = (format: TextureFormat) => {
   switch (format) {
+    case 'rgb16_555':
+      return { bitCount: 16, mask: { r: 0x7c00, g: 0x3e0, b: 0x1f, a: 0 } }
     case 'rgb16_565':
       return { bitCount: 16, mask: { r: 0xf800, g: 0x7e0, b: 0x1f, a: 0 } }
     case 'rgba16_4444':

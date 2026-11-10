@@ -95,9 +95,9 @@ const same = (source: Directory, written: Directory) => {
 }
 
 /**
- * Why a Targa chain cannot be written back verbatim. Colour maps and 16-bit pixels decode to
- * plain RGB and the palette is not carried, so re-encoding is a lossy operation the writer does
- * not attempt; attribute bits in the image descriptor are not modelled either.
+ * Why a Targa chain cannot be written back verbatim. Colour maps decode to plain RGB and the
+ * palette is not carried, so re-encoding is a lossy operation the writer does not attempt;
+ * attribute bits are modelled only on a 16-bit image.
  */
 const lossy = (entry: Directory) => {
   const reasons = new Set<string>()
@@ -109,8 +109,7 @@ const lossy = (entry: Directory) => {
     const view = new DataView(file.buffer, file.byteOffset, file.byteLength)
 
     if (view.getUint8(2) === 1) reasons.add('colour map')
-    if (view.getUint8(16) === 16) reasons.add('16-bit')
-    if (view.getUint8(17) & ~0x20) reasons.add('attribute bits')
+    if (view.getUint8(16) !== 16 && view.getUint8(17) & ~0x20) reasons.add('attribute bits')
   }
 
   return reasons
@@ -241,7 +240,7 @@ describe('retail asset corpus', { skip }, () => {
       ok(entries().length > 6000)
     })
 
-    it('decodes into the seven pixel formats retail authored, beside the animated entries', () => {
+    it('decodes into the eight pixel formats retail authored, beside the animated entries', () => {
       const kinds = new Map<string, number>()
 
       for (const { texture } of entries())
@@ -255,8 +254,10 @@ describe('retail asset corpus', { skip }, () => {
         dxt1: 4230,
         dxt3: 129,
         dxt5: 42,
+        // The 16-bit Targa chains, none declaring an attribute bit.
+        rgb16_555: 102,
         rgb16_565: 20,
-        rgb24_888: 1789,
+        rgb24_888: 1687,
         rgba16_5551: 24,
         // 613 flat textures, plus the two cubemaps.
         rgba32_8888: 615,
@@ -579,8 +580,8 @@ describe('retail asset corpus', { skip }, () => {
 
     /**
      * Targa chains only round-trip where retail already stored them the way the writer emits
-     * them: uncompressed RGB. Colour-mapped and 16-bit levels decode to RGB and cannot go back
-     * without a palette this library does not carry, so their files come back larger.
+     * them: uncompressed RGB, 16-bit as stored. Colour-mapped levels decode to RGB and cannot go
+     * back without a palette this library does not carry, so their files come back larger.
      */
     it('reproduces the Targa chains that were already uncompressed RGB', () => {
       const chains = rewritten().filter(
@@ -591,7 +592,7 @@ describe('retail asset corpus', { skip }, () => {
 
       const exact = chains.filter(({ entry, written }) => same(entry, written))
 
-      strictEqual(exact.length, 629)
+      strictEqual(exact.length, 731)
       for (const { where, entry } of exact) strictEqual(lossy(entry).size, 0, `${where}: lossy`)
 
       // Every one that does not is accounted for, so nothing differs for an unknown reason.
@@ -605,7 +606,6 @@ describe('retail asset corpus', { skip }, () => {
       }
 
       deepStrictEqual(Object.fromEntries([...reasons].sort()), {
-        '16-bit': 102,
         // SOLAR/RINGS/rings.txm :: ringdetail, the one chain declaring its 8 alpha bits.
         'attribute bits': 1,
         'colour map': 1668,

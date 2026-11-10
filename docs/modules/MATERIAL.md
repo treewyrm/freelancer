@@ -200,8 +200,10 @@ module enforces.
 lists included (`0x51eda0`). No material class turns depth writes off for an ordinary blended draw;
 only four do it in their own draw: `PlanetWaterMaterial`, the nomad hull, `AtmosphereMaterial`, and
 pass B of `IllumDetailMapMaterial` (`0x6eba122`). A `*OcOt` type is wrapped in `BatchedMaterial`,
-whose order is stored as −1 (`0x6ec8b49`), so its draw submits at once rather than through the
-batcher (`0x6ec9589`).
+which takes bin 1 if it blends and bin 0 if not (`0x6eb4133`). Bin 0's order is −1 (`0x6ec8b49`), so it
+submits at once (`0x6ec9589`). Bin 1 queues until a flush, back to front by the mean view depth of the
+reference's vertices, so a blended `OcOt` draws after the rest of its object, in a room after every
+object, and past the end of any environment override: captured on `ku_dragon`'s `D_glass`.
 
 ## Notes
 

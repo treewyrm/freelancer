@@ -4,8 +4,9 @@ import { expandRGB } from './misc.js'
 /**
  * Decoded Targa pixel data.
  *
- * `depth` is never 16 by the time it leaves the reader: 16-bit images are expanded to 24-bit RGB,
- * and 24- and 32-bit images are channel-swapped out of Targa's BGR order.
+ * 24- and 32-bit images are channel-swapped out of Targa's BGR order. A 16-bit image keeps its
+ * stored pixels, little-endian X1R5G5B5 (A1R5G5B5 with one attribute bit), as retail's
+ * `GetTgaSourceFormat` reads them. A colour map always resolves to 24 or 32 bits.
  */
 export interface TargaPixels {
   /** Image width. */
@@ -14,7 +15,7 @@ export interface TargaPixels {
   /** Image height. */
   height: number
 
-  /** Image color depth (24 or 32, 16-bit is automatically expanded into 24). */
+  /** Image color depth: 16, 24 or 32. */
   depth: number
 
   /** Image bitmap. */
@@ -29,6 +30,9 @@ export interface TargaBitmap extends TargaPixels {
    * Reported as read — the rows are never reordered here.
    */
   flip: boolean
+
+  /** Attribute (alpha) bits per pixel, the descriptor's low nibble. */
+  attributes: number
 }
 
 /**
@@ -155,9 +159,7 @@ function readUncompressedRGB(
   view.readBuffer(bitmap)
 
   switch (depth) {
-    case 16: // BGRA-5551 -> RGB-888
-      bitmap = expandRGB(bitmap, width, height, 24, 0x7c00, 0x3e0, 0x1f)
-      depth = 24
+    case 16: // Kept as stored: retail uploads the 5-bit channels themselves.
       break
     case 24: // BGR-888 -> RGB-888
       bitmap = swapBGRtoRGB(bitmap, 24)
@@ -186,17 +188,26 @@ const TARGA_TOP_ORIGIN = 0x20
  *
  * Only the RGB image type is written. Colour-mapped images decode to plain RGB on read — the
  * palette is not carried on {@link TargaPixels} — and re-quantizing 16.7M colours back down to
- * 256 is a lossy operation this library has no business guessing at. Retail's 24- and 32-bit
- * chains do round-trip byte for byte; its 11,351 colour-mapped and 219 16-bit levels come back
- * as RGB of the same pixels, in a larger file.
+ * 256 is a lossy operation this library has no business guessing at. Retail's 16-, 24- and
+ * 32-bit chains round-trip byte for byte; its 11,351 colour-mapped levels come back as RGB of the
+ * same pixels, in a larger file.
  *
  * The image identification field is empty and the origin is 0,0, as they are throughout retail.
- * @param bitmap Image to write, in RGB(A) order
+ * @param bitmap Image to write: 16-bit as stored, 24- and 32-bit in RGB(A) order
  * @returns
  */
-export function writeTargaImage({ width, height, depth, bitmap, flip }: TargaBitmap): BufferView {
-  if (depth !== 24 && depth !== 32)
-    throw new RangeError(`Cannot write a ${depth}-bit targa image, only 24 and 32`)
+export function writeTargaImage({
+  width,
+  height,
+  depth,
+  bitmap,
+  flip,
+  attributes = 0,
+}: TargaPixels & { flip: boolean; attributes?: number }): BufferView {
+  if (depth !== 16 && depth !== 24 && depth !== 32)
+    throw new RangeError(`Cannot write a ${depth}-bit targa image, only 16, 24 and 32`)
+  if (attributes < 0 || attributes > 0xf)
+    throw new RangeError(`Invalid attribute bits: ${attributes}`)
 
   const expected = (width * height * depth) >> 3
 
@@ -217,8 +228,8 @@ export function writeTargaImage({ width, height, depth, bitmap, flip }: TargaBit
     .writeUint16(width)
     .writeUint16(height)
     .writeUint8(depth)
-    .writeUint8(flip ? TARGA_TOP_ORIGIN : 0)
-    .writeBuffer(swapBGRtoRGB(bitmap, depth))
+    .writeUint8((flip ? TARGA_TOP_ORIGIN : 0) | attributes)
+    .writeBuffer(depth === 16 ? bitmap : swapBGRtoRGB(bitmap, depth))
 
   return view.rewind()
 }
@@ -270,6 +281,7 @@ export function readTargaImage(view: BufferView): TargaBitmap {
 
   /** Bit 5 clear (the default) puts the origin at the bottom left, so row 0 is the last row. */
   const flip = (descriptor & 0x20) !== 0
+  const attributes = descriptor & 0xf
 
   switch (imageType) {
     case ImageType.ColorMap:
@@ -278,9 +290,10 @@ export function readTargaImage(view: BufferView): TargaBitmap {
       return {
         ...readUncompressedColorMap(view, width, height, depth, paletteCount, paletteDepth),
         flip,
+        attributes,
       }
     case ImageType.RGB:
-      return { ...readUncompressedRGB(view, width, height, depth), flip }
+      return { ...readUncompressedRGB(view, width, height, depth), flip, attributes }
     default:
       throw new RangeError(`Unsupported targa image type: ${imageType}`)
   }
