@@ -1,5 +1,5 @@
 import { writeFloat32 } from './bytes.js'
-import { equal, lerp, random } from './scalar.js'
+import { catmullRom, catmullRomTangent, equal, lerp, random } from './scalar.js'
 import type BufferView from '#/utility/bufferview.js'
 
 /** 3D vector. */
@@ -163,6 +163,24 @@ const Vector3 = {
       x: lerp(a.x, b.x, t),
       y: lerp(a.y, b.y, t),
       z: lerp(a.z, b.z, t),
+    }
+  },
+
+  /** Uniform Catmull-Rom spline through `p1` at `t = 0` and `p2` at `t = 1`, per component. */
+  catmullRom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3 {
+    return {
+      x: catmullRom(p0.x, p1.x, p2.x, p3.x, t),
+      y: catmullRom(p0.y, p1.y, p2.y, p3.y, t),
+      z: catmullRom(p0.z, p1.z, p2.z, p3.z, t),
+    }
+  },
+
+  /** Derivative of {@link Vector3.catmullRom} with respect to `t`, not normalised. */
+  catmullRomTangent(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3 {
+    return {
+      x: catmullRomTangent(p0.x, p1.x, p2.x, p3.x, t),
+      y: catmullRomTangent(p0.y, p1.y, p2.y, p3.y, t),
+      z: catmullRomTangent(p0.z, p1.z, p2.z, p3.z, t),
     }
   },
 

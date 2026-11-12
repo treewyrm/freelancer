@@ -4,6 +4,61 @@ import type Transform from './transform.js'
 import Vector3 from './vector3.js'
 import Vector4 from './vector4.js'
 
+/** A perspective projection, `sz` being the sign of view z in front of the camera. */
+const perspective = (
+  fovY: number,
+  aspect: number,
+  near: number,
+  far: number,
+  sz: 1 | -1,
+): Matrix4 => {
+  const f = 1 / Math.tan(fovY / 2)
+  const d = far - near
+
+  return {
+    x: { x: f / aspect, y: 0, z: 0, w: 0 },
+    y: { x: 0, y: f, z: 0, w: 0 },
+    z: { x: 0, y: 0, z: (sz * (far + near)) / d, w: sz },
+    w: { x: 0, y: 0, z: (-2 * far * near) / d, w: 0 },
+  }
+}
+
+/** An orthographic projection, `sz` being the sign of view z in front of the camera. */
+const orthographic = (
+  left: number,
+  right: number,
+  bottom: number,
+  top: number,
+  near: number,
+  far: number,
+  sz: 1 | -1,
+): Matrix4 => {
+  const w = right - left
+  const h = top - bottom
+  const d = far - near
+
+  return {
+    x: { x: 2 / w, y: 0, z: 0, w: 0 },
+    y: { x: 0, y: 2 / h, z: 0, w: 0 },
+    z: { x: 0, y: 0, z: (sz * 2) / d, w: 0 },
+    w: { x: -(right + left) / w, y: -(top + bottom) / h, z: -(far + near) / d, w: 1 },
+  }
+}
+
+/** The view matrix of a camera at `eye` whose own +Z lies along `back`, a direction of any length. */
+const view = (eye: Vector3, back: Vector3, up: Vector3): Matrix4 => {
+  const z = Vector3.normalize(back)
+  const x = Vector3.normalize(Vector3.cross(up, z))
+  const y = Vector3.cross(z, x)
+
+  return {
+    x: { x: x.x, y: y.x, z: z.x, w: 0 },
+    y: { x: x.y, y: y.y, z: z.y, w: 0 },
+    z: { x: x.z, y: y.z, z: z.z, w: 0 },
+    w: { x: -Vector3.dot(x, eye), y: -Vector3.dot(y, eye), z: -Vector3.dot(z, eye), w: 1 },
+  }
+}
+
 /**
  * 4x4 transformation matrix, stored as its four **columns**.
  *
@@ -440,18 +495,23 @@ const Matrix4 = {
    * @param aspect Width over height
    */
   perspectiveLH(fovY: number, aspect: number, near: number, far: number): Matrix4 {
-    const f = 1 / Math.tan(fovY / 2)
-    const d = far - near
-
-    return {
-      x: { x: f / aspect, y: 0, z: 0, w: 0 },
-      y: { x: 0, y: f, z: 0, w: 0 },
-      z: { x: 0, y: 0, z: (far + near) / d, w: 1 },
-      w: { x: 0, y: 0, z: (-2 * far * near) / d, w: 0 },
-    }
+    return perspective(fovY, aspect, near, far, 1)
   },
 
-  /** Left-handed orthographic projection onto GL's -1..1 depth range. */
+  /**
+   * Right-handed perspective projection onto GL's -1..1 depth range: the camera looks down its
+   * own −Z, as in OpenGL's own convention and in Freelancer's view space before RP8 flips it.
+   *
+   * @param fovY Vertical field of view (radians)
+   * @param aspect Width over height
+   */
+  perspectiveRH(fovY: number, aspect: number, near: number, far: number): Matrix4 {
+    return perspective(fovY, aspect, near, far, -1)
+  },
+
+  /**
+   * Left-handed orthographic projection onto GL's -1..1 depth range: `near` and `far` are along +Z.
+   */
   orthographicLH(
     left: number,
     right: number,
@@ -460,16 +520,22 @@ const Matrix4 = {
     near: number,
     far: number,
   ): Matrix4 {
-    const w = right - left
-    const h = top - bottom
-    const d = far - near
+    return orthographic(left, right, bottom, top, near, far, 1)
+  },
 
-    return {
-      x: { x: 2 / w, y: 0, z: 0, w: 0 },
-      y: { x: 0, y: 2 / h, z: 0, w: 0 },
-      z: { x: 0, y: 0, z: 2 / d, w: 0 },
-      w: { x: -(right + left) / w, y: -(top + bottom) / h, z: -(far + near) / d, w: 1 },
-    }
+  /**
+   * Right-handed orthographic projection onto GL's -1..1 depth range: `near` and `far` are
+   * distances along −Z, as `glOrtho` takes them.
+   */
+  orthographicRH(
+    left: number,
+    right: number,
+    bottom: number,
+    top: number,
+    near: number,
+    far: number,
+  ): Matrix4 {
+    return orthographic(left, right, bottom, top, near, far, -1)
   },
 
   /**
@@ -479,21 +545,16 @@ const Matrix4 = {
    * it is the inverse of the camera's placement, so it takes world space to view space.
    */
   lookAtLH(eye: Vector3, target: Vector3, up: Vector3 = Vector3.y): Matrix4 {
-    const z = Vector3.normalize(Vector3.subtract(target, eye))
-    const x = Vector3.normalize(Vector3.cross(up, z))
-    const y = Vector3.cross(z, x)
+    return view(eye, Vector3.subtract(target, eye), up)
+  },
 
-    return {
-      x: { x: x.x, y: y.x, z: z.x, w: 0 },
-      y: { x: x.y, y: y.y, z: z.y, w: 0 },
-      z: { x: x.z, y: y.z, z: z.z, w: 0 },
-      w: {
-        x: -Vector3.dot(x, eye),
-        y: -Vector3.dot(y, eye),
-        z: -Vector3.dot(z, eye),
-        w: 1,
-      },
-    }
+  /**
+   * Right-handed view matrix: the camera looks down its own −Z, as `gluLookAt` builds it.
+   *
+   * Like {@link Matrix4.lookAtLH}, the inverse of the camera's placement.
+   */
+  lookAtRH(eye: Vector3, target: Vector3, up: Vector3 = Vector3.y): Matrix4 {
+    return view(eye, Vector3.subtract(eye, target), up)
   },
 
   /**

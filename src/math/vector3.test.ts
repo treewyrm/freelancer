@@ -437,3 +437,23 @@ describe('Vector3.read / write', () => {
     assert.equal(view.offset, 12)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Vector3.catmullRom, Vector3.catmullRomTangent
+// ---------------------------------------------------------------------------
+
+describe('Vector3.catmullRom', () => {
+  const p0 = { x: 0, y: 1, z: -2 }
+  const p1 = { x: 1, y: 3, z: 0 }
+  const p2 = { x: 4, y: -1, z: 2 }
+  const p3 = { x: 5, y: 0, z: 9 }
+
+  it('passes through p1 at 0 and p2 at 1', () => {
+    assert.deepEqual(Vector3.catmullRom(p0, p1, p2, p3, 0), p1)
+    assert.deepEqual(Vector3.catmullRom(p0, p1, p2, p3, 1), p2)
+  })
+
+  it('leaves p1 along half of p2 − p0', () => {
+    assert.deepEqual(Vector3.catmullRomTangent(p0, p1, p2, p3, 0), { x: 2, y: -1, z: 2 })
+  })
+})

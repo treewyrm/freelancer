@@ -19,6 +19,56 @@ const Quat = {
     }
   },
 
+  /** Conjugate over the squared norm, which inverts any non-zero quaternion, unit or not. */
+  invert(quat: Vector4): Vector4 {
+    const s = 1 / Vector4.dot(quat, quat)
+    return { x: -quat.x * s, y: -quat.y * s, z: -quat.z * s, w: quat.w * s }
+  },
+
+  /**
+   * Logarithm of a unit quaternion: `(0, v·θ / sin θ)` for `q = (cos θ, v)`, a pure quaternion of
+   * half the rotation's angle along its axis. No hemisphere fold: `q` and `-q` have different logs.
+   */
+  log(quat: Vector4): Vector4 {
+    const s = Math.hypot(quat.x, quat.y, quat.z)
+    const k = s > 0 ? Math.atan2(s, quat.w) / s : 1
+    return { x: quat.x * k, y: quat.y * k, z: quat.z * k, w: 0 }
+  },
+
+  /** Exponential of a pure quaternion `(0, v)`: `(cos |v|, v·sin |v| / |v|)`. Its `w` is ignored. */
+  exp(quat: Vector4): Vector4 {
+    const n = Math.hypot(quat.x, quat.y, quat.z)
+    const k = n > 0 ? Math.sin(n) / n : 1
+    return { x: quat.x * k, y: quat.y * k, z: quat.z * k, w: Math.cos(n) }
+  },
+
+  /**
+   * The control point {@link Quat.squad} needs at `quat`, from its neighbours on the curve:
+   * `q · exp(−¼(log(q⁻¹·prev) + log(q⁻¹·next)))`. Neighbours are taken as given, so a caller wanting
+   * the short way round puts each on its predecessor's hemisphere first.
+   */
+  squadControl(prev: Vector4, quat: Vector4, next: Vector4): Vector4 {
+    const inverse = Quat.invert(quat)
+    const a = Quat.log(Quat.multiply(inverse, prev))
+    const b = Quat.log(Quat.multiply(inverse, next))
+    return Quat.multiply(
+      quat,
+      Quat.exp({ x: (a.x + b.x) * -0.25, y: (a.y + b.y) * -0.25, z: (a.z + b.z) * -0.25, w: 0 }),
+    )
+  },
+
+  /**
+   * Spherical quadrangle interpolation from `q1` to `q2`, with the controls `a` and `b` that
+   * {@link Quat.squadControl} gives at each: `slerp(slerp(q1, q2, t), slerp(a, b, t), 2t(1 − t))`.
+   * Unlike a chain of slerps, its first derivative is continuous across segments. Normalised, as
+   * {@link Quat.slerp} lerps the outer blend when its two ends are close.
+   */
+  squad(q1: Vector4, a: Vector4, b: Vector4, q2: Vector4, t: number): Vector4 {
+    return Vector4.normalize(
+      Quat.slerp(Quat.slerp(q1, q2, t), Quat.slerp(a, b, t), 2 * t * (1 - t)),
+    )
+  },
+
   /** Multiplies two quaternions. */
   multiply(a: Vector4, b: Vector4): Vector4 {
     const { x: ax, y: ay, z: az, w: aw } = a

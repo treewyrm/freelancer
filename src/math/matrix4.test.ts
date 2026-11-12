@@ -764,3 +764,102 @@ describe('Matrix4.push', () => {
     assert.ok(matApprox(Matrix4.push(stack, c), Matrix4.multiply(Matrix4.multiply(a, b), c)))
   })
 })
+
+// ---------------------------------------------------------------------------
+// Matrix4.perspectiveRH
+// ---------------------------------------------------------------------------
+
+describe('Matrix4.perspectiveRH', () => {
+  const m = Matrix4.perspectiveRH(Math.PI / 2, 2, 1, 100)
+  const ndc = (p: Vector3) => Vector4.project(Matrix4.transform({ ...p, w: 1 }, m))
+
+  it('maps the near plane on −Z to −1 and the far plane to +1', () => {
+    assert.ok(Math.abs(ndc({ x: 0, y: 0, z: -1 }).z + 1) < 1e-12)
+    assert.ok(Math.abs(ndc({ x: 0, y: 0, z: -100 }).z - 1) < 1e-12)
+  })
+
+  it('puts the vertical field of view at the top edge, and the aspect across', () => {
+    assert.ok(Math.abs(ndc({ x: 0, y: 10, z: -10 }).y - 1) < 1e-12)
+    assert.ok(Math.abs(ndc({ x: 20, y: 0, z: -10 }).x - 1) < 1e-12)
+  })
+
+  it('mirrors perspectiveLH in z', () => {
+    const lh = Matrix4.perspectiveLH(Math.PI / 2, 2, 1, 100)
+    const p = { x: 3, y: -2, z: 7, w: 1 }
+    const a = Matrix4.transform({ ...p, z: -p.z }, m)
+    const b = Matrix4.transform(p, lh)
+    assert.ok(Vector4.equal(a, b, 1e-12))
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Matrix4.orthographicRH
+// ---------------------------------------------------------------------------
+
+describe('Matrix4.orthographicRH', () => {
+  const projection = Matrix4.orthographicRH(-2, 2, -1, 1, 1, 11)
+
+  it('maps the box corners, near and far along −Z, onto the NDC cube', () => {
+    assert.ok(
+      vecApprox(Matrix4.transformPoint({ x: -2, y: -1, z: -1 }, projection), {
+        x: -1,
+        y: -1,
+        z: -1,
+      }),
+    )
+    assert.ok(
+      vecApprox(Matrix4.transformPoint({ x: 2, y: 1, z: -11 }, projection), { x: 1, y: 1, z: 1 }),
+    )
+  })
+
+  it('mirrors orthographicLH in z', () => {
+    const lh = Matrix4.orthographicLH(-2, 2, -1, 1, 1, 11)
+    const p = { x: 1.5, y: -0.5, z: 4, w: 1 }
+    assert.ok(
+      Vector4.equal(
+        Matrix4.transform({ ...p, z: -p.z }, projection),
+        Matrix4.transform(p, lh),
+        1e-12,
+      ),
+    )
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Matrix4.lookAtRH
+// ---------------------------------------------------------------------------
+
+describe('Matrix4.lookAtRH', () => {
+  const eye = { x: 0, y: 0, z: 10 }
+  const view = Matrix4.lookAtRH(eye, Vector3.zero, Vector3.y)
+
+  it('puts the eye at the view-space origin', () => {
+    assert.ok(vecApprox(Matrix4.transformPoint(eye, view), Vector3.zero))
+  })
+
+  it('puts the target down −Z', () => {
+    assert.ok(vecApprox(Matrix4.transformPoint(Vector3.zero, view), { x: 0, y: 0, z: -10 }))
+  })
+
+  it('does not mirror, and keeps up pointing up', () => {
+    assert.ok(Math.abs(Matrix4.determinant(view) - 1) < 1e-6)
+    assert.ok(vecApprox(Matrix4.transformDirection(Vector3.y, view), Vector3.y))
+  })
+
+  it('is lookAtLH turned half about up', () => {
+    const from = { x: 5, y: 3, z: -2 }
+    const to = { x: 1, y: 0, z: 4 }
+    const half = Matrix4.fromRotationTranslation(
+      Matrix3.axisAngle(Vector3.y, Math.PI),
+      Vector3.zero,
+    )
+    assert.ok(
+      matApprox(Matrix4.lookAtRH(from, to), Matrix4.multiply(half, Matrix4.lookAtLH(from, to))),
+    )
+  })
+
+  it('is rigid, so its inverse places the camera', () => {
+    const placement = Matrix4.invert(Matrix4.lookAtRH({ x: 5, y: 3, z: -2 }, { x: 1, y: 0, z: 4 }))
+    assert.ok(vecApprox(Matrix4.transformPoint(Vector3.zero, placement), { x: 5, y: 3, z: -2 }))
+  })
+})

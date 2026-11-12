@@ -19,6 +19,10 @@ import {
   remap,
   remapLog,
   remapExp,
+  catmullRom,
+  catmullRomTangent,
+  cubicAt,
+  naturalSpline,
 } from './scalar.js'
 
 // ---------------------------------------------------------------------------
@@ -375,5 +379,89 @@ describe('remapExp', () => {
 
   it('returns bMax at aMax', () => {
     assert.equal(remapExp(2, 0.5, 2, 0, 1), 1)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// catmullRom, catmullRomTangent
+// ---------------------------------------------------------------------------
+
+describe('catmullRom', () => {
+  it('passes through p1 at 0 and p2 at 1', () => {
+    assert.equal(catmullRom(3, 5, -2, 7, 0), 5)
+    assert.equal(catmullRom(3, 5, -2, 7, 1), -2)
+  })
+
+  it("is the Hermite spline with half the neighbours' difference as tangents", () => {
+    for (const t of [0.1, 0.35, 0.8])
+      assert.ok(
+        Math.abs(catmullRom(3, 5, -2, 7, t) - hermite(5, (-2 - 3) / 2, -2, (7 - 5) / 2, t)) < 1e-12,
+      )
+  })
+
+  it('reproduces a straight line', () => {
+    assert.ok(Math.abs(catmullRom(0, 1, 2, 3, 0.25) - 1.25) < 1e-12)
+  })
+})
+
+describe('catmullRomTangent', () => {
+  it("is half the neighbours' difference at each end", () => {
+    assert.equal(catmullRomTangent(3, 5, -2, 7, 0), (-2 - 3) / 2)
+    assert.equal(catmullRomTangent(3, 5, -2, 7, 1), (7 - 5) / 2)
+  })
+
+  it('matches a central difference of catmullRom', () => {
+    const h = 1e-6
+    const t = 0.4
+    const numeric = (catmullRom(3, 5, -2, 7, t + h) - catmullRom(3, 5, -2, 7, t - h)) / (2 * h)
+    assert.ok(Math.abs(catmullRomTangent(3, 5, -2, 7, t) - numeric) < 1e-6)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// naturalSpline, cubicAt
+// ---------------------------------------------------------------------------
+
+describe('cubicAt', () => {
+  it('evaluates c0 + c1 x + c2 x² + c3 x³', () => {
+    assert.equal(cubicAt({ c0: 1, c1: 2, c2: 3, c3: 4 }, 2), 1 + 4 + 12 + 32)
+  })
+})
+
+describe('naturalSpline', () => {
+  const values = [0, 2, -1, 4, 3]
+  const segments = naturalSpline(values)
+  const second = (s: { c2: number; c3: number }, x: number) => 2 * s.c2 + 6 * s.c3 * x
+  const first = (s: { c1: number; c2: number; c3: number }, x: number) =>
+    s.c1 + 2 * s.c2 * x + 3 * s.c3 * x * x
+
+  it('has one segment per gap, and none for fewer than two values', () => {
+    assert.equal(segments.length, 4)
+    assert.deepEqual(naturalSpline([7]), [])
+    assert.deepEqual(naturalSpline([]), [])
+  })
+
+  it('passes through every value', () => {
+    segments.forEach((s, i) => {
+      assert.ok(Math.abs(cubicAt(s, 0) - values[i]!) < 1e-12)
+      assert.ok(Math.abs(cubicAt(s, 1) - values[i + 1]!) < 1e-12)
+    })
+  })
+
+  it('is continuous in its first and second derivatives at the knots', () => {
+    for (let i = 0; i + 1 < segments.length; i++) {
+      assert.ok(Math.abs(first(segments[i]!, 1) - first(segments[i + 1]!, 0)) < 1e-12)
+      assert.ok(Math.abs(second(segments[i]!, 1) - second(segments[i + 1]!, 0)) < 1e-12)
+    }
+  })
+
+  it('has no curvature at either end', () => {
+    assert.ok(Math.abs(second(segments[0]!, 0)) < 1e-12)
+    assert.ok(Math.abs(second(segments.at(-1)!, 1)) < 1e-12)
+  })
+
+  it('is the straight line through two values', () => {
+    const [s] = naturalSpline([1, 3])
+    assert.deepEqual(s, { c0: 1, c1: 2, c2: 0, c3: 0 })
   })
 })

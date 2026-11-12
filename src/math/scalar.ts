@@ -66,6 +66,74 @@ export const hermite = (p0: number, m0: number, p1: number, m1: number, t: numbe
   return p0 * ((1 + 2 * t) * t2) + m0 * (t * t2) + p1 * (tt * (3 - 2 * t)) + m1 * (tt * (t - 1))
 }
 
+/**
+ * Uniform Catmull-Rom spline through `p1` at `t = 0` and `p2` at `t = 1`, `p0` and `p3` setting the
+ * tangents: the Hermite spline whose tangent at each knot is half its neighbours' difference.
+ */
+export const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number): number =>
+  0.5 *
+  (2 * p1 +
+    (p2 - p0) * t +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
+    (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
+
+/** Derivative of {@link catmullRom} with respect to `t`. */
+export const catmullRomTangent = (
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  t: number,
+): number =>
+  0.5 *
+  (p2 - p0 + (2 * p0 - 5 * p1 + 4 * p2 - p3) * 2 * t + (3 * p1 - p0 - 3 * p2 + p3) * 3 * t * t)
+
+/** One piece of a cubic spline over `x` in [0, 1]: `((c3 x + c2) x + c1) x + c0`. */
+export interface CubicSegment {
+  c0: number
+  c1: number
+  c2: number
+  c3: number
+}
+
+/** Evaluates one {@link CubicSegment} by Horner's rule. */
+export const cubicAt = ({ c0, c1, c2, c3 }: CubicSegment, x: number): number =>
+  ((c3 * x + c2) * x + c1) * x + c0
+
+/**
+ * The natural cubic spline through `values` at unit spacing: one segment per gap, continuous to the
+ * second derivative, which is zero at both ends. Fewer than two values give no segments.
+ */
+export const naturalSpline = (values: readonly number[]): CubicSegment[] => {
+  const n = values.length - 1
+  if (n < 1) return []
+  const y = (i: number) => values[i]!
+  // Each knot's slope, from the tridiagonal system by the Thomas algorithm.
+  const gamma = new Array<number>(n + 1)
+  const delta = new Array<number>(n + 1)
+  gamma[0] = 0.5
+  delta[0] = 3 * (y(1) - y(0)) * 0.5
+  for (let i = 1; i < n; i++) {
+    gamma[i] = 1 / (4 - gamma[i - 1]!)
+    delta[i] = (3 * (y(i + 1) - y(i - 1)) - delta[i - 1]!) * gamma[i]!
+  }
+  gamma[n] = 1 / (2 - gamma[n - 1]!)
+  delta[n] = (3 * (y(n) - y(n - 1)) - delta[n - 1]!) * gamma[n]!
+  const slope = new Array<number>(n + 1)
+  slope[n] = delta[n]!
+  for (let i = n - 1; i >= 0; i--) slope[i] = delta[i]! - gamma[i]! * slope[i + 1]!
+  return Array.from({ length: n }, (_, i) => {
+    const d0 = slope[i]!
+    const d1 = slope[i + 1]!
+    return {
+      c0: y(i),
+      c1: d0,
+      c2: 3 * (y(i + 1) - y(i)) - 2 * d0 - d1,
+      c3: 2 * (y(i) - y(i + 1)) + d0 + d1,
+    }
+  })
+}
+
 /** Linearly rescales a number from one range to another. Neither input nor output is clamped. */
 export const remap = (a: number, aMin: number, aMax: number, bMin: number, bMax: number) =>
   bMin + ((a - aMin) / (aMax - aMin)) * (bMax - bMin)

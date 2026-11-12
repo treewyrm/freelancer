@@ -329,3 +329,73 @@ describe('Quat.slerp', () => {
     assert.ok(qApprox(r1, r2), `slerp should handle negated b`)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Quat.invert, Quat.log, Quat.exp
+// ---------------------------------------------------------------------------
+
+describe('Quat.invert', () => {
+  it('gives the identity when multiplied either side, unit or not', () => {
+    const q = { x: 1, y: -2, z: 0.5, w: 3 }
+    assert.ok(qExact(Quat.multiply(q, Quat.invert(q)), Quat.identity, 1e-12))
+    assert.ok(qExact(Quat.multiply(Quat.invert(q), q), Quat.identity, 1e-12))
+  })
+
+  it('is the conjugate of a unit quaternion', () => {
+    assert.ok(qExact(Quat.invert(q90X), Quat.conjugate(q90X), 1e-12))
+  })
+})
+
+describe('Quat.log and Quat.exp', () => {
+  it('log is half the angle along the axis', () => {
+    const q = Quat.axisAngle({ axis: Vector3.y, angle: 1.2 })
+    assert.ok(qExact(Quat.log(q), { x: 0, y: 0.6, z: 0, w: 0 }, 1e-12))
+  })
+
+  it('log of the identity is zero', () => {
+    assert.deepEqual(Quat.log(Quat.identity), { x: 0, y: 0, z: 0, w: 0 })
+  })
+
+  it('exp undoes log, past a quarter turn as well', () => {
+    for (const q of [
+      q90Z,
+      q180Z,
+      Quat.axisAngle({ axis: Vector3.normalize({ x: 1, y: 2, z: -1 }), angle: 2.5 }),
+    ])
+      assert.ok(qExact(Quat.exp(Quat.log(q)), q, 1e-12))
+  })
+
+  it('exp of zero is the identity', () => {
+    assert.deepEqual(Quat.exp({ x: 0, y: 0, z: 0, w: 0 }), Quat.identity)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Quat.squadControl, Quat.squad
+// ---------------------------------------------------------------------------
+
+describe('Quat.squad', () => {
+  const keys = [0, 0.7, 1.5, 2.1].map((angle) =>
+    Quat.axisAngle({ axis: Vector3.normalize({ x: 0.2, y: 1, z: 0.1 }), angle }),
+  )
+  const [q0, q1, q2, q3] = keys as [Vector4, Vector4, Vector4, Vector4]
+
+  it('passes through its ends', () => {
+    const a = Quat.squadControl(q0, q1, q2)
+    const b = Quat.squadControl(q1, q2, q3)
+    assert.ok(qApprox(Quat.squad(q1, a, b, q2, 0), q1, 1e-12))
+    assert.ok(qApprox(Quat.squad(q1, a, b, q2, 1), q2, 1e-12))
+  })
+
+  it('a key between evenly spaced turns about one axis is its own control', () => {
+    const turn = (angle: number) => Quat.axisAngle({ axis: Vector3.z, angle })
+    assert.ok(qExact(Quat.squadControl(turn(0), turn(0.5), turn(1)), turn(0.5), 1e-12))
+  })
+
+  it('stays a unit quaternion between keys', () => {
+    const a = Quat.squadControl(q0, q1, q2)
+    const b = Quat.squadControl(q1, q2, q3)
+    for (const t of [0.25, 0.5, 0.75])
+      assert.ok(Math.abs(Vector4.magnitude(Quat.squad(q1, a, b, q2, t)) - 1) < 1e-12)
+  })
+})

@@ -6,6 +6,8 @@ export { default as Matrix4 } from './matrix4.js'
 export { default as Transform } from './transform.js'
 export { default as BoundingBox } from './boundingbox.js'
 export { default as BoundingSphere } from './boundingsphere.js'
+export { default as Ray, type RaySpan } from './ray.js'
+export { default as Frustum, type FrustumSide } from './frustum.js'
 export {
   default as Shape,
   type BoxShape,
