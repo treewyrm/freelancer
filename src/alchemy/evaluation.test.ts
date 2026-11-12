@@ -21,6 +21,7 @@ import {
   wrapKey,
   transformAt,
   colorWhen,
+  transformMatrix,
 } from './evaluation.js'
 
 /** A hermite keyframe: X is the value, Y the incoming tangent and Z the outgoing one. */
@@ -419,5 +420,45 @@ describe('transformAt', () => {
     deepStrictEqual(result.position, { x: 0, y: 0, z: 0 })
     deepStrictEqual(result.rotation, { x: 0, y: 0, z: 0 })
     deepStrictEqual(result.scale, { x: 1, y: 1, z: 1 })
+  })
+})
+
+describe('transformMatrix', () => {
+  const close = (a: number, b: number) => Math.abs(a - b) < 1e-12
+
+  it('is the identity for the neutral transform', () => {
+    const m = transformMatrix({
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    for (const [a, b] of [
+      [m.x, { x: 1, y: 0, z: 0, w: 0 }],
+      [m.y, { x: 0, y: 1, z: 0, w: 0 }],
+      [m.z, { x: 0, y: 0, z: 1, w: 0 }],
+      [m.w, { x: 0, y: 0, z: 0, w: 1 }],
+    ] as const)
+      for (const k of ['x', 'y', 'z', 'w'] as const) strictEqual(close(a[k], b[k]), true)
+  })
+
+  it('turns Ry first, then Rx, then Rz, all in degrees', () => {
+    // +X under Ry(90) is −Z; Rx(90) takes −Z to +Y; Rz(90) takes +Y to −X.
+    const m = transformMatrix({
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 90, y: 90, z: 90 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    strictEqual(close(m.x.x, -1) && close(m.x.y, 0) && close(m.x.z, 0), true)
+  })
+
+  it('scales on the parent axes and places at the position', () => {
+    const m = transformMatrix({
+      position: { x: 5, y: 6, z: 7 },
+      rotation: { x: 0, y: 0, z: 90 },
+      scale: { x: 2, y: 3, z: 4 },
+    })
+    // +X turns to +Y, then takes the parent's y scale.
+    strictEqual(close(m.x.x, 0) && close(m.x.y, 3), true)
+    deepStrictEqual(m.w, { x: 5, y: 6, z: 7, w: 1 })
   })
 })

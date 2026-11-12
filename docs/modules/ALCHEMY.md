@@ -369,9 +369,10 @@ The header is **four bytes, not a flag word**. `alchemy.dll`'s reader (`0x62280a
 three as signed order bytes and packs them into one nibble word, `b0 << 8 | b1 << 4 | b2`; retail's
 `04 03 05` is the DLL's own default `0x435`, exported as `DEFAULT_TRANSFORM_ORDER`. Nothing
 evaluates that word — only a copy, the reader and the writer touch it, and the transform builder
-applies `T · S · Rz · Rx · Ry` regardless — so `transformAt` ignores it too. What the three values
-name is the authoring tool's business; read as x = 3, y = 4, z = 5 they spell the builder's own
-order, y then x then z, but nothing in the DLL says so.
+applies `T · S · Rz · Rx · Ry` regardless — so `transformAt` ignores it too, and `transformMatrix`
+builds that product from what it samples. What the three values name is the authoring tool's
+business; read as x = 3, y = 4, z = 5 they spell the builder's own order, y then x then z, but
+nothing in the DLL says so.
 
 Of the fourth byte the reader tests **only the sign bit**: set, nine curves follow; clear, none do
 and the transform is the identity. The DLL's writer (`0x6227ef0`) derives it rather than storing it
@@ -659,6 +660,7 @@ implementation detail. Reading those INIs is the consumer's.
 | `sparamLevel`        | function  | `(animation: EaseAnimation<T>, p): SparamLevel<T> \| undefined` — the sparam level alone.          |
 | `SparamLevel`        | interface | `{ lower, upper, span, easing }`: the two inner lists `p` lands between, and how they blend.       |
 | `transformAt`        | function  | `(transform: AnimatedTransform, p, t): SampledTransform`                                           |
+| `transformMatrix`    | function  | `(transform: SampledTransform): Matrix4` — the builder's `T · S · Rz · Rx · Ry`, in degrees.      |
 | `TransformCurves`    | interface | `{ position, rotation, scale }` — the nine curves, as three `TransformPoint`s.                     |
 | `TransformOrder`     | type      | The three order bytes a transform opens with, stored but never evaluated.                          |
 | `TransformPoint`     | interface | Animated transform point — three `AnimatedCurve`s.                                                 |

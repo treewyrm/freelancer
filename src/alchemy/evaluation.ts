@@ -1,5 +1,6 @@
 import { at, type Keyframe } from '#/math/animation.js'
 import { hermite, lerp, quadIn, quadOut, smooth } from '#/math/scalar.js'
+import type Matrix4 from '#/math/matrix4.js'
 import type Vector3 from '#/math/vector3.js'
 import {
   EaseType,
@@ -391,4 +392,25 @@ export function transformAt(transform: AnimatedTransform, p: number, t: number):
     rotation: transformPointAt(curves.rotation, p, t),
     scale: transformPointAt(curves.scale, p, t),
   }
+}
+
+/**
+ * A sampled transform as the matrix `alchemy.dll` builds from it (`0x6243a60`): `T · S · Rz · Rx · Ry`
+ * on column vectors, rotation in degrees. Scale lands on the parent's axes, so a non-uniform scale
+ * on a turned node shears.
+ */
+export function transformMatrix({ position: t, rotation: r, scale: s }: SampledTransform): Matrix4 {
+  const radians = Math.PI / 180
+  const cx = Math.cos(r.x * radians)
+  const sx = Math.sin(r.x * radians)
+  const cy = Math.cos(r.y * radians)
+  const sy = Math.sin(r.y * radians)
+  const cz = Math.cos(r.z * radians)
+  const sz = Math.sin(r.z * radians)
+  // The rows of Rz · Rx · Ry.
+  const r0 = [cz * cy - sz * sx * sy, -sz * cx, cz * sy + sz * sx * cy] as const
+  const r1 = [sz * cy + cz * sx * sy, cz * cx, sz * sy - cz * sx * cy] as const
+  const r2 = [-cx * sy, sx, cx * cy] as const
+  const column = (j: 0 | 1 | 2) => ({ x: s.x * r0[j], y: s.y * r1[j], z: s.z * r2[j], w: 0 })
+  return { x: column(0), y: column(1), z: column(2), w: { x: t.x, y: t.y, z: t.z, w: 1 } }
 }

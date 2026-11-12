@@ -59,4 +59,5 @@ export {
   curveAt,
   transformPointAt,
   transformAt,
+  transformMatrix,
 } from './evaluation.js'

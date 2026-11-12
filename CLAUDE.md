@@ -18,7 +18,7 @@ rules all live there rather than here.
 
 ## Entry points
 
-**555 exports across 23 entry points.** Each doc's `## API` section is resolved from `src/` with
+**565 exports across 23 entry points.** Each doc's `## API` section is resolved from `src/` with
 the TypeScript checker and checked by `src/api.test.ts` — a drifted table fails the suite, not just
 a reader.
 
@@ -26,9 +26,9 @@ a reader.
 | ----------------- | ------- | --------------------------------------------- |
 | `.`               | 12      | [UTF.md](docs/modules/UTF.md#hashing)        |
 | `./utility`       | 30      | [UTF.md](docs/modules/UTF.md#utilities)      |
-| `./math`          | 39      | [MATH.md](docs/modules/MATH.md)              |
+| `./math`          | 48      | [MATH.md](docs/modules/MATH.md)              |
 | `./utf`           | 3       | [UTF.md](docs/modules/UTF.md)                |
-| `./alchemy`       | 55      | [ALCHEMY.md](docs/modules/ALCHEMY.md)        |
+| `./alchemy`       | 56      | [ALCHEMY.md](docs/modules/ALCHEMY.md)        |
 | `./animation`     | 47      | [ANIMATION.md](docs/modules/ANIMATION.md)    |
 | `./vmesh`         | 32      | [VMESH.md](docs/modules/VMESH.md)            |
 | `./compound`      | 26      | [COMPOUND.md](docs/modules/COMPOUND.md)      |
