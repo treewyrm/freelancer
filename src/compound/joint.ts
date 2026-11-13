@@ -365,7 +365,7 @@ const contact = (
     ),
   )
 
-/** Rotation by `angle` about `axis`, normalized first as the engine does for revolute joints. */
+/** Rotation by `angle` about `axis`, normalized first as the engine does for a turning joint. */
 const turn = (axis: Vector3, angle: number): Quat =>
   Quat.axisAngle({ axis: Vector3.normalize(axis), angle })
 
@@ -377,16 +377,18 @@ const turn = (axis: Vector3, angle: number): Quat =>
  * fixed          T(position) · R(orientation)
  * revolute       T(position) · R(axis, θ) · R(orientation) · T(-offset)        θ clamped to [min, max]
  * prismatic      T(position + d·axis) · R(orientation) · T(-offset)            d clamped to [min, max]
- * cylinder       T(position + d·axis) · R(axis, θ) · R(orientation) · T(-offset)
+ * cylinder       T(position + d·axis) · R(orientation) · R(axis, θ) · T(-offset)
  * sphere         T(position) · R(q) · R(orientation) · T(-offset)
  * translational  T(position + p) · R(orientation)
  * loose          T(position + p) · R(q) · R(orientation)
  * ```
  *
- * The driven rotation sits on the left of the rest orientation, in the parent frame. Revolute and
- * prismatic values are clamped by the engine when they are set (`0x66226e0`); nothing else is — a
- * sphere's limits and a cylinder's are stored and never applied. A revolute axis is normalized, a
- * prismatic one is not: travel is `d` times the axis as stored.
+ * The driven rotation sits on the left of the rest orientation, in the parent frame, except on
+ * a cylinder: `0x66257f0` puts its rest first, so its turn is about an axis in the child's frame
+ * while its slide stays in the parent's. Revolute and prismatic values are clamped by the engine
+ * when they are set (`0x66226e0`); nothing else is — a sphere's limits and a cylinder's are stored
+ * and never applied. A turning axis is normalized, a sliding one is not: travel is `d` times the
+ * axis as stored.
  * @param joint Joint
  * @param state Driven state; the joint's rest when omitted
  */
@@ -405,7 +407,16 @@ export function getJointMatrix(joint: Joint, state: JointState = {}): Matrix4 {
         Vector3.multiplyScalar(joint.axis, limit(value, joint.min, joint.max)),
       )
     case 'cylinder':
-      return contact(joint, turn(joint.axis, rotation), Vector3.multiplyScalar(joint.axis, value))
+      return Matrix4.multiply(
+        Matrix4.fromRotationTranslation(
+          joint.orientation,
+          Vector3.add(joint.position, Vector3.multiplyScalar(joint.axis, value)),
+        ),
+        Matrix4.multiply(
+          Matrix4.fromRotationTranslation(Matrix3.fromQuaternion(turn(joint.axis, rotation))),
+          Matrix4.translation(Vector3.multiplyScalar(joint.offset, -1)),
+        ),
+      )
     case 'sphere':
       return contact(joint, orientation, Vector3.zero)
     case 'translational':

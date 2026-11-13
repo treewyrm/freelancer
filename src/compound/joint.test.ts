@@ -122,7 +122,7 @@ describe('getJointMatrix', () => {
     )
   })
 
-  it('drives a cylinder by travel and angle together, unclamped', () => {
+  it('drives a cylinder by parent-frame travel and child-frame angle, unclamped', () => {
     const cylinder: Joint = {
       type: 'cylinder',
       position,
@@ -140,9 +140,13 @@ describe('getJointMatrix', () => {
     ok(
       near(
         Matrix4.transformDirection(Vector3.y, matrix),
-        apply(product(Matrix3.axisAngle(Vector3.x, 0.5), orientation), Vector3.y),
+        apply(product(orientation, Matrix3.axisAngle(Vector3.x, 0.5)), Vector3.y),
       ),
     )
+
+    // engbase.dll 0x66257f0 multiplies rest · turn, so the stored axis is the child's: the turn
+    // leaves the child's +X on the rest's image of it.
+    ok(near(Matrix4.transformDirection(Vector3.x, matrix), apply(orientation, Vector3.x)))
   })
 
   it('moves a translational joint in the parent frame and keeps its rest orientation', () => {

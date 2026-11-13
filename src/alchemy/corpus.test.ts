@@ -6,9 +6,13 @@ import BufferView from '#/utility/bufferview.js'
 import {
   CONTROL_ROOT_ID,
   readEffectLibrary,
+  readEntry,
+  readPair,
   writeEffectLibrary,
   type NodeInstance,
+  type Pair,
 } from './effect.js'
+import { readArray, readString } from './misc.js'
 import { colorAt, curveAt, floatAt, transformAt } from './evaluation.js'
 import { getNodeName, readNodeLibrary, writeNodeLibrary, type Node } from './node.js'
 import {
@@ -36,6 +40,33 @@ const effectFile = ({ root }: Asset) => root.getDirectory('ALEffectLib')?.getFil
 const nodes = (asset: Asset) => readNodeLibrary(BufferView.from(nodeFile(asset)!))
 
 const effects = (asset: Asset) => readEffectLibrary(BufferView.from(effectFile(asset)!))
+
+/** Each effect's `Pair` records as the file stores them, with no tree built from them. */
+function rawPairs(view: BufferView): Pair[][] {
+  const version = view.readFloat32()
+
+  return Array.from({ length: view.readUint32() }, () => {
+    readString(view)
+    if (version > 1) view.offset += 16
+
+    readArray(view, readEntry, view.readInt32())
+    return readArray(view, readPair, view.readInt32())
+  })
+}
+
+/** Targets per source, in the order the records name them. */
+function bySource(pairs: Pair[]): Map<number, number[]> {
+  const sources = new Map<number, number[]>()
+
+  for (const { sourceId, targetId } of pairs) {
+    const targets = sources.get(sourceId) ?? []
+
+    targets.push(targetId)
+    sources.set(sourceId, targets)
+  }
+
+  return sources
+}
 
 function* walk(instances: NodeInstance[]): Generator<NodeInstance> {
   for (const instance of instances) {
@@ -589,6 +620,37 @@ describe('retail asset corpus', { skip }, () => {
       }
 
       strictEqual(reordered, 146)
+    })
+
+    // What the reordering cannot touch: alchemy.dll binds the records in file order (0x621f348),
+    // and each binding acts on its source alone — an emitter keeps the last appearance it is
+    // given (0x6245b50), an appearance appends its fields. Only each source's own order counts.
+    it("keeps every source's targets in file order, which is all the engine reads", () => {
+      let count = 0
+      let reordered = 0
+
+      for (const asset of assets()) {
+        const original = rawPairs(BufferView.from(effectFile(asset)!))
+        const written = rawPairs(BufferView.from(writeEffectLibrary(effects(asset))))
+
+        original.forEach((pairs, index) => {
+          const other = written[index]!
+
+          count++
+          if (
+            pairs.some(({ sourceId, targetId }, at) => {
+              const pair = other[at]
+              return pair?.sourceId !== sourceId || pair.targetId !== targetId
+            })
+          )
+            reordered++
+
+          deepStrictEqual(bySource(other), bySource(pairs), asset.path)
+        })
+      }
+
+      strictEqual(count, 1213)
+      strictEqual(reordered, 201)
     })
 
     it('reaches a fixed point after one write, model and bytes alike', () => {

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import * as value from '#/thn/value.js'
 import type { Globals } from '#/thn/types.js'
+import { EVENT_TYPES, UNUSED_EVENT_TYPES } from './data.js'
 import { read } from './read.js'
 import { write } from './write.js'
 import type { Script } from './types.js'
@@ -167,6 +168,29 @@ describe('flags', () => {
   })
 })
 
+describe('the unused event actions', () => {
+  // thorn.dll's registration routine: the event loop at 0x6f24d46, START alone at 0x6f24fa3.
+  it('holds the values thorn.dll registers', () => {
+    assert.deepEqual(UNUSED_EVENT_TYPES, {
+      UNDEFINED_EVENT: 0,
+      USER_EVENT: 1,
+      START_SUB_SCENE: 12,
+      START_REVERB_PROP_ANIM: 17,
+      SUBTITLE: 19,
+      START: 23,
+    })
+  })
+
+  it('fills exactly the slots the measured actions leave, then START past them', () => {
+    const values = [...Object.values(EVENT_TYPES), ...Object.values(UNUSED_EVENT_TYPES)]
+
+    assert.deepEqual(
+      values.sort((a, b) => a - b),
+      [...Array.from({ length: 20 }, (_, index) => index), 23],
+    )
+  })
+})
+
 describe('what it refuses', () => {
   // Named in thorn.dll, measured nowhere. Guessing a shape for one is what this refuses to do.
   it('rejects an entity type the binary names but the corpus never uses', () => {
@@ -176,10 +200,15 @@ describe('what it refuses', () => {
     )
   })
 
-  it('rejects an event action with no measured value', () => {
+  it('rejects an event action no event shape models, though the binary gives its value', () => {
     assert.throws(
       () => read(withEvent(value.number(0), value.number(12), value.list('A'))),
       /12 is not a event action this library knows/,
+    )
+
+    assert.throws(
+      () => read(withEvent(value.number(0), value.identifier('START'), value.list('A'))),
+      /START is not a event action this library knows/,
     )
   })
 

@@ -75,6 +75,13 @@ describe('blending', () => {
     strictEqual(view.byteLength, 8)
     deepStrictEqual(readBlending(view.rewind()), blending)
   })
+
+  it('numbers its modes as D3D8 does, ending at the two implicit ones', () => {
+    // d3d8types.h: D3DBLEND_SRCALPHASAT 11, D3DBLEND_BOTHSRCALPHA 12, D3DBLEND_BOTHINVSRCALPHA 13
+    strictEqual(BlendingMode.SourceAlphaSAT, 11)
+    strictEqual(BlendingMode.BothSourceAlpha, 12)
+    strictEqual(BlendingMode.BothInverseSourceAlpha, 13)
+  })
 })
 
 describe('arrays', () => {

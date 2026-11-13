@@ -7,9 +7,10 @@
  * name exists and nothing about its value — see [THORN.md](../../../docs/refs/THORN.md), where each entry
  * below carries its provenance and the measurement behind it.
  *
- * **Names the binary carries but no script uses are listed without values**, in the `UNUSED_*`
- * exports. They are here so a reader can say "that name is real but its value is unknown" instead of
- * "no such name", and so nobody re-derives the list. Do not give them numbers.
+ * **Names the binary carries but no script uses** are in the `UNUSED_*` exports, so a reader can say
+ * "that name is real" instead of "no such name", and so nobody re-derives the list.
+ * {@link UNUSED_EVENT_TYPES} carries the values `thorn.dll`'s global-registration routine sets; the
+ * others are names only. Never take a value from a name's position in the string table.
  */
 
 /** Name → value, for a THORN enum. */
@@ -53,7 +54,8 @@ export const UNUSED_ENTITY_TYPES = ['UNKNOWN_ENTITY', 'HARDPOINT', 'SUB_SCENE', 
  *
  * **The string table is not in enum order for this block**, unlike the entity one: it would put
  * `SET_CAMERA` at 9 and `CONNECT_HARDPOINTS` at 10, where the corpus measures 2 and 9. Only 13
- * through 18 happen to agree. That is why the five free slots below stay empty.
+ * through 18 happen to agree. The registration routine fills the five free slots, in
+ * {@link UNUSED_EVENT_TYPES}.
  */
 export const EVENT_TYPES = {
   SET_CAMERA: 2,
@@ -76,14 +78,26 @@ export const EVENT_TYPES = {
 /** An event `action` name, and the discriminant of {@link Event}. */
 export type EventTypeName = keyof typeof EVENT_TYPES
 
-/** Event names in `thorn.dll` with no measured value. The free slots are 0, 1, 12, 17 and 19. */
-export const UNUSED_EVENT_TYPES = [
-  'UNDEFINED_EVENT',
-  'START_SUB_SCENE',
-  'USER_EVENT',
-  'START_REVERB_PROP_ANIM',
-  'SUBTITLE',
-] as const
+/**
+ * Event actions `thorn.dll` registers that no retail script uses, with the values its registration
+ * routine gives them: the event loop (`0x6f24d46`, names `0x6f5e090`, values `0x6f5e0e0`) for the
+ * five free slots, which each event's init writes back as its type (`USER_EVENT` `0x6f44c19`,
+ * `START_SUB_SCENE` `0x6f48509`, `START_REVERB_PROP_ANIM` `0x6f49179`, `SUBTITLE` `0x6f49d29`), and a
+ * call of its own for `START` (`0x6f24fa3`).
+ *
+ * `START` is no event of its own: the parser rewrites it to `START_SOUND` when its first target is a
+ * `SOUND` and to `START_MOTION` otherwise. `UNDEFINED_EVENT`, like `STOP` (21) and `STOP_IK` (22), is
+ * dropped by the parser without an event. The reader rejects all of them, as no event shape here
+ * models them.
+ */
+export const UNUSED_EVENT_TYPES = {
+  UNDEFINED_EVENT: 0,
+  USER_EVENT: 1,
+  START_SUB_SCENE: 12,
+  START_REVERB_PROP_ANIM: 17,
+  SUBTITLE: 19,
+  START: 23,
+} as const
 
 /**
  * The event vocabulary THORN accepted before the current one, kept in the binary and used by nothing.

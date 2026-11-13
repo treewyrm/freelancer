@@ -59,9 +59,10 @@ export function writeString(value: string): BufferView {
  *
  * `BothSourceAlpha` and `BothInverseSourceAlpha` are the two D3D8 modes that set the destination
  * factor implicitly, and Direct3D accepts them only as a source. Retail uses one of them once, as a
- * *target*: `gf_small_damage.ale`'s `gf_small_damage_smoke2.app` writes 13. That is an authoring
- * slip rather than a mode — the artist picked a dropdown entry the API would refuse — but the byte
- * is real, and naming it is better than handing back a number that matches nothing.
+ * *target*: `gf_small_damage.ale`'s `gf_small_damage_smoke2.app` writes 13,
+ * `BothInverseSourceAlpha` (`D3DBLEND_BOTHINVSRCALPHA`). That is an authoring slip rather than a
+ * mode — the artist picked a dropdown entry the API would refuse — but the byte is real, and naming
+ * it is better than handing back a number that matches nothing.
  */
 export enum BlendingMode {
   None,

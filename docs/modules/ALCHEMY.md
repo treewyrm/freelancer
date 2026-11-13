@@ -588,9 +588,17 @@ built by hand and given no `id` is numbered around whatever ids are already take
 
 ### Pair ordering is not preserved
 
-The order of the flat `Pair` records is the one thing that does not survive a round trip. The writer
-emits them in traversal order; the links themselves are always identical, so re-reading the output
-reproduces the model exactly and writing it again is a fixed point.
+The order of the flat `Pair` records is the one thing that does not survive a round trip whole. The
+writer emits them in traversal order, each instance's `targets` in turn; the links themselves are
+always identical, so re-reading the output reproduces the model exactly and writing it again is a
+fixed point.
+
+**What the engine reads survives.** `alchemy.dll` binds the records in file order (`0x621f348`), and
+each binding acts on its source alone: an emitter keeps only the last appearance it is given — the
+slot at `+0x98` is replaced (`0x6245b50`), and the appearance only counts emitter references — and an
+appearance appends each field to its list. So the order that decides what draws is each source's own
+targets, and that is exactly `targets`: the reader fills it in record order and the writer emits it in
+array order. Only the interleaving of different sources' records is lost, and nothing reads it.
 
 Retail order follows no rule the corpus can recover. Sorting by source id, by target id, by entry
 order and by traversal order were each checked, and the best explained three quarters of the effects
@@ -720,7 +728,7 @@ which hashes to zero; no instance references it.
 Nine distinct pairs occur, and one is 2,489 of the 2,658: `SourceAlpha`/`One`, plain additive
 blending. `SourceAlpha`/`InverseSourceAlpha` accounts for 161 more, and the remaining seven pairs for
 one or two each. `FX/EXPLOSIONS/gf_small_damage.ale`'s `gf_small_damage_smoke2.app` writes
-`BothSourceAlpha` (13) as a target.
+`BothInverseSourceAlpha` (13, `D3DBLEND_BOTHINVSRCALPHA`) as a target.
 
 ### The container instance
 
@@ -909,7 +917,7 @@ authoring residue that carries no meaning:
 | What                             | Files affected | Detail                                                                                                                                  |
 | -------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Empty-string encoding            | 2 of 596       | `FX/WEAPONS/flashgrenade.ale` and `FX/MISC/rtc_vanceimpact.ale` come back two bytes longer; both hold one string that was authored blank |
-| Order of the flat `Pair` records | 146 of 596     | The links themselves are identical                                                                                                      |
+| Order of the flat `Pair` records | 146 of 596     | 201 of 1,213 effects; the links are identical, and each source's targets keep their order                                               |
 
 ## TODO
 

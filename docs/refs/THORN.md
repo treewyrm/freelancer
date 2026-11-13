@@ -98,6 +98,13 @@ typed layer accepts only the ten measured types.
 | `START_FLR_HEIGHT_ANIM`   | 18    | corpus     | character, marker |
 | `SUBTITLE`                | 19    | binary     | *unused*          |
 
+The five binary rows are the event loop's values (`4d49`), and each event's init writes the same
+number back as its type (code: `USER_EVENT` `0x6f44c19`, `START_SUB_SCENE` `0x6f48509`,
+`START_REVERB_PROP_ANIM` `0x6f49179`, `SUBTITLE` `0x6f49d29`). `UNDEFINED_EVENT` has no event behind
+it: the parser drops 0. `START` = 23 is an alias for `START_SOUND` or `START_MOTION`, registered
+outside the loop — see [The registry is closed](#the-registry-is-closed). The typed layer keeps
+these six in `UNUSED_EVENT_TYPES`, with their values, and its reader refuses them.
+
 `thorn.dll` also carries an older event vocabulary (**dll**), unused by any retail script:
 `SET_MONITOR`, `CONNECT_ENTITY`, `START_PATH_MOTION`, `USER`, `UNDEFINED`, and
 `START_{FOG,AUDIO,PSYS,SPATIAL,CAMERA,LIGHT}_PROPERTY_ANIM` — the same names with `PROPERTY` spelled

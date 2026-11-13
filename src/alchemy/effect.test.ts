@@ -251,6 +251,34 @@ describe('writeEffect', () => {
     deepStrictEqual(readPair(view), { sourceId: 3, targetId: 9 })
   })
 
+  it("keeps each source's pairs in file order, so the emitter's last appearance still wins", () => {
+    // alchemy.dll binds pairs in file order (0x621f348) and an emitter keeps only the last
+    // appearance it is given (0x6245b50); an appearance appends its fields in the same order.
+    const scene: Entry[] = [
+      ...entries,
+      { flags: 0, crc: 0x33333333, parentId: 7, childId: 5 },
+      { flags: 0, crc: 0x44444444, parentId: 7, childId: 6 },
+    ]
+
+    const pairs: Pair[] = [
+      { sourceId: 3, targetId: 5 },
+      { sourceId: 9, targetId: 6 },
+      { sourceId: 3, targetId: 9 },
+      { sourceId: 9, targetId: 5 },
+    ]
+
+    const view = writeEffect(readEffect(buffer('fx_test', scene, pairs)))
+
+    view.offset = writeString('fx_test').byteLength + 4 + 16 * scene.length
+
+    const written = Array.from({ length: view.readInt32() }, () => readPair(view))
+    const from = (pairs: Pair[], source: number) =>
+      pairs.filter(({ sourceId }) => sourceId === source).map(({ targetId }) => targetId)
+
+    deepStrictEqual(from(written, 3), [5, 9])
+    deepStrictEqual(from(written, 9), [6, 5])
+  })
+
   it('writes the bounding sphere only at version 1.1', () => {
     const effect = readEffect(buffer('fx_test', entries))
 

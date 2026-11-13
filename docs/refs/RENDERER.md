@@ -417,7 +417,7 @@ driven through:
 fixed, loose   L      = T(position) · R(orientation)
 revolute       L(θ)   = T(position) · R(axis, θ) · R(orientation) · T(-offset)    θ ∈ [min, max]
 prismatic      L(d)   = T(position) · T(axis · d) · R(orientation) · T(-offset)   d ∈ [min, max]
-cylinder       L(θ,d) = T(position) · T(axis · d) · R(axis, θ) · R(orientation) · T(-offset)
+cylinder       L(θ,d) = T(position) · T(axis · d) · R(orientation) · R(axis, θ) · T(-offset)
 sphere         L(q)   = T(position) · R(q) · R(orientation) · T(-offset)
 translational  L(p)   = T(position + p) · R(orientation)
 world          W_child = W_parent · L_child
@@ -425,8 +425,8 @@ world          W_child = W_parent · L_child
 
 These are `engbase.dll`'s own builders (dispatch table `0x662aa84`), and `getJointMatrix` in
 [COMPOUND.md](../modules/COMPOUND.md#joints) computes them. The engine clamps θ and d to `[min, max]`
-when it sets them and clamps nothing else; a revolute axis is normalized, a prismatic one is taken
-as stored.
+when it sets them and clamps nothing else; an axis is normalized where it turns (revolute,
+cylinder) and taken as stored where it slides (prismatic, cylinder).
 
 `fixed` and `loose` have no second point in the record. Because `offset` is zero in every retail
 record, all four of the others reduce on retail data to a translation, the rest rotation and the
@@ -438,6 +438,12 @@ The two orders coincide only where the rest rotation is identity, true for just 
 joints, so 635 come out visibly wrong under the other. Nothing in the files separates them; settled
 by playing retail scripts under both orders, and since confirmed in the engine, which builds
 `R(q) · R(orientation)` with `3DMathEngine +0x20`, a plain row-major product.
+
+**The cylinder is the exception: its rest rotation goes on the left.** `0x66257f0` passes the rest
+matrix to `+0x20` first and the turn second, so a cylinder's axis turns the child about the child's
+own frame, while its slide `axis · d` along the same stored axis stays in the parent's. No retail
+record is a cylinder and no channel can drive one, so nothing in the game shows the difference; it
+matters only to a host setting a cylinder's state itself.
 
 **`offset` is a contact point, not a pivot.** MAXLancer's `scripts/Transform.ms` composes its axis
 and spheric joint controllers as `preTranslate (translate R position) -offset`, which in
@@ -933,8 +939,8 @@ array texture or an atlas. At a median of 2 appearance nodes and 2 distinct text
 is worth nothing for a single effect; it only pays when many effects are on screen at once.
 
 Two things to tolerate rather than reject: `BlendingMode.None` is 0 and means the property is unset,
-not a D3D mode (the D3D enum starts at 1); and `gf_small_damage.ale` writes `BothSourceAlpha` as a
-*target*, a slot Direct3D would refuse. Both are real bytes that round-trip.
+not a D3D mode (the D3D enum starts at 1); and `gf_small_damage.ale` writes `BothInverseSourceAlpha`
+(13) as a *target*, a slot Direct3D would refuse. Both are real bytes that round-trip.
 
 ### 9.5 Collapse the constant curves first
 

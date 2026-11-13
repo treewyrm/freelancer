@@ -78,18 +78,23 @@ computed the way retail `engbase.dll` computes it (per-type builders dispatched 
 fixed          T(position) · R(orientation)
 revolute       T(position) · R(axis, θ) · R(orientation) · T(-offset)        θ clamped to [min, max]
 prismatic      T(position + d·axis) · R(orientation) · T(-offset)            d clamped to [min, max]
-cylinder       T(position + d·axis) · R(axis, θ) · R(orientation) · T(-offset)
+cylinder       T(position + d·axis) · R(orientation) · R(axis, θ) · T(-offset)
 sphere         T(position) · R(q) · R(orientation) · T(-offset)
 translational  T(position + p) · R(orientation)
 loose          T(position + p) · R(q) · R(orientation)
 ```
 
+A cylinder is the one builder that puts the rest rotation left of the driven turn (`0x66257f0`
+calls `3DMathEngine +0x20` with the rest first), so its axis turns the child about the child's own
+frame, while its slide along the same stored axis is in the parent's. No retail record is a cylinder
+and no channel can drive one, so this matters only to a caller setting a cylinder's state itself.
+
 `JointState` is `{ value?, rotation?, position?, orientation? }` — a channel sample has the same
 shape — and anything absent stands at rest. The engine clamps a revolute or prismatic value when it
 is set (`0x66226e0`: below `min` first, then above `max`; NaN passes) and clamps nothing else; the
-sphere's and cylinder's limits are stored and never applied. A revolute axis is normalized before
-use, a prismatic one is not — travel is `d` times the stored vector. Retail's axes are all unit
-length, so the difference is for authored ones.
+sphere's and cylinder's limits are stored and never applied. A turning axis (revolute, cylinder) is
+normalized before use, a sliding one (prismatic, cylinder) is not — travel is `d` times the stored
+vector. Retail's axes are all unit length, so the difference is for authored ones.
 
 `position` and `offset` are the two ends of one contact — `T(position) · R(…) · T(-offset)`, not a
 conjugating pivot pair. See [Position and offset](#position-and-offset).
