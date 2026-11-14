@@ -15,9 +15,12 @@ the number needs updating.
 `~/Downloads/Freelancer/DATA`, and every `corpus.test.ts` suite skips itself with a reason when
 neither exists. The rest of the test suite never depends on retail data being present.
 
-The install is Freelancer 1.0 with no patch: every binary under `EXE` and `DLLS` carries file
-version 1.0.1223.11. The 1.1 patch replaces `common.dll`, `server.dll`, `content.dll`,
-`FLServer.exe`, `RemoteClient.dll` and `DALib.dll` whole, so the addresses in `docs/` are 1.0's.
+The install is Freelancer with the 1.1 patch, the version every mod builds on. The patch replaces
+`common.dll`, `server.dll`, `content.dll`, `FLServer.exe`, `RemoteClient.dll` and `DALib.dll` whole
+(file version 1.0.1254.11). Every other binary and all of `DATA` are 1.0's, byte-identical (file
+version 1.0.1223.11), so no figure here depends on the patch. The addresses in `docs/` are 1.1's.
+They moved from 1.0's on 2026-11-14, when `server.dll`'s base went from `0x6dd0000` to `0x6ce0000`
+and `content.dll`'s from `0x6f90000` to `0x6ea0000`.
 
 Three sweeps:
 

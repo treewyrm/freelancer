@@ -11,7 +11,8 @@ rather than alphabetically. A few words mean two things; they are listed togethe
 
 ## The project
 
-- **Retail** — the game as shipped, version 1.0 with no patch: the `DATA` tree plus `EXE` and `DLLS`.
+- **Retail** — the game as shipped, with the 1.1 patch every mod builds on: the `DATA` tree plus
+  `EXE` and `DLLS`.
   It is the baseline every claim in `docs/` is measured against, as opposed to modded or hand-made
   data.
   → [RETAIL § The corpus](RETAIL.md#the-corpus)

@@ -24,7 +24,7 @@ File offsets are also RVAs in both DLLs. Image bases are `0x6260000` for `common
 
 ## Object types
 
-`common.dll` `.data:18b810`, 29 entries.
+`common.dll` `.data:18c810`, 29 entries.
 
 One bitfield shared by `[Solar] type`, `[Ship] type` and the targeting and nav-map filters. The
 warning string beside it names the field — `*** WARNING: unknown OBJECT_TYPE = '%s'`, from
@@ -88,7 +88,7 @@ order rather than meaning, and numerically overlapping — `weapon` and `TRADELA
 
 ## Hardpoint types
 
-`common.dll` `.data:18ba40`, 63 entries — the `HpAttachmentType` enum.
+`common.dll` `.data:18ca40`, 63 entries — the `HpAttachmentType` enum.
 
 What `hp_type` and `hp_gun_type` name. Values 4 through 66; 0 through 3 are unnamed and no string
 reaches them.
@@ -130,7 +130,7 @@ it.
 
 ## Zone shapes
 
-`common.dll` `.data:18cb80`. `sphere` 1, `ellipsoid` 2, `BOX` 3, `CYLINDER` 4, `RING` 5, `MESH` 6.
+`common.dll` `.data:18db80`. `sphere` 1, `ellipsoid` 2, `BOX` 3, `CYLINDER` 4, `RING` 5, `MESH` 6.
 The mixed casing in the table is another sign the compare folds case: the zone reader matches
 `shape` with `stricmp`, and an unknown name logs `*** WARNING: invalid ZoneShape` and stores 0
 (`common.dll` `0x63362d0`). **`RING` is used** — eight times, written `ring`, every one the zone
@@ -297,7 +297,7 @@ One run is not confidently attributed: `TURRETS`, `LAUNCHERS`, `TOWERS`, `ENGINE
 
 ### Mission scripting
 
-About a hundred `Act_*` and `Cnd_*` names at `.rdata:1139cc` — the action and condition vocabulary of
+About a hundred `Act_*` and `Cnd_*` names at `.rdata:1149cc` — the action and condition vocabulary of
 `[Trigger]` blocks. `Act_SpawnShip`, `Act_SetVibe`, `Act_PlayNN`, `Act_CallThorn`, `Cnd_WatchVibe`,
 `Cnd_TLEntered` and the rest — alongside `MissionState` with `COMPLETE`/`INACTIVE`/`ACTIVE`, and
 `NNObjective`, `TriggerSave`, `repeatable`.
@@ -306,14 +306,15 @@ About a hundred `Act_*` and `Cnd_*` names at `.rdata:1139cc` — the action and 
 
 `content.dll`'s only three `{ name, int }` tables:
 
-- **Story rank** (`.data:12d5d0`, 42): `base_0_rank` 0, then `mission_01a_loaded`,
-  `mission_01a_accepted`, `mission_01b_*`, `freetime_01_02` … through `mission_end` 41. An unknown
+- **Story rank** (`.data:12e5d0`, 42 and a `{null, 0}` end): `base_0_rank` 0 to 5, then 6 unused,
+  `mission_02_loaded` 7, … through `mission_end` 42. 1.0 numbered the same 42 names 0 to 41 without
+  a gap and no end entry, so a saved stage from 6 up is one off between the versions. An unknown
   name keeps the previous value; the stage is saved as `[StoryInfo] MissionNum`, and `[NewsItem]
   rank`, `rumor` windows and `rank_diff` are written in these names.
-- **Formation and solar roles** (`.data:12d720`, 8): `big_solar_formation` 0 …
+- **Formation and solar roles** (`.data:12e728`, 8): `big_solar_formation` 0 …
   `loot_group_formation` 3; `big_solar` 0, `defensive_solar` 1, `killable_neutral` 2,
   `background_solar` 3.
-- **Random-mission vocabulary** (`.data:12d778`, 44): three enums of `VignetteParams.ini`. The
+- **Random-mission vocabulary** (`.data:12e780`, 44): three enums of `VignetteParams.ini`. The
   first 17 are the events a `comm_sequence` line fires on (`NONE` 0, `IN_SPACE_IN_SYSTEM` 1 …
   `GLOBAL_FAIL_OTHER` 16); the next 12 are its speakers and recipients (`NONE` 0, `BASE` 1,
   `BIG_SOLAR`, `BIG_SHIP`, `DEFENSIVE_SHIP`, `FRIENDLY_SHIP`, `PLAYER`, `ALL_PLAYERS`,
