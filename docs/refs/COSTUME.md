@@ -141,9 +141,9 @@ nothing: `worm.dfm`, which offers no attachment hardpoint at all, and `br_darcy_
 **Those gaps are what the game draws.** The seam slot is built from the child's own frame, so a head
 on a body of the other family, or on either bent body, opens at the neck at rest. The costume
 declarations are what keep it from showing, and nothing enforces them: `get_costume_gender`
-(`common.dll` `0x62ffae0`) compares body, head and hands, skipping a `none` part — so retail's hands,
+(`common.dll` `0x62ffb90`) compares body, head and hands, skipping a `none` part — so retail's hands,
 all in `none` groups, never count — logs *inconsistent gender* for a costume whose parts disagree,
-and accepts it anyway. `CostumeGenderAdjust` (`0x62feb10`) has no caller.
+and accepts it anyway. `CostumeGenderAdjust` (`0x62febc0`) has no caller.
 
 ## What the seam actually carries
 
@@ -161,12 +161,12 @@ an unweighted seam that goes unseated is destroyed with nothing to tear.
 
 An accessory is a rigid `.3db` hung off a hardpoint of the character, declared in `bodyparts.ini`
 `[Accessory]` with two hardpoint names ([SECTIONS.md](SECTIONS.md#accessory)): `hardpoint` is the
-prop's own, `body_hardpoint` the character's (`common.dll` `get_accessory_hardpoint` `0x62b6cf0`,
-`get_character_hardpoint` `0x62b6d00`). A costume carries up to eight.
+prop's own, `body_hardpoint` the character's (`common.dll` `get_accessory_hardpoint` `0x62b6900`,
+`get_character_hardpoint` `0x62b6910`). A costume carries up to eight.
 
 `Freelancer.exe` seats one by **searching the whole character** for `body_hardpoint` — depth first from
 the root object over every connected child (`0x4c9e20`, through `common.dll` `FindHardpoint`
-`0x630e9c0`), the first object carrying the name winning — and connecting the prop there with the same
+`0x630e940`), the first object carrying the name winning — and connecting the prop there with the same
 link as above: `W(prop) = W(owner) · H(owner) · H(prop)⁻¹`. A failure logs *Accessory - connection
 failed!* (`0x4c9ed9`). Every retail accessory names `hp_hat` or `hp_eyewear` on both sides, and only
 heads carry those, so the search always ends on the head.

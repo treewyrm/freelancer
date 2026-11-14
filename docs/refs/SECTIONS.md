@@ -131,7 +131,7 @@ archetype tests it twice in one pass. The other thirteen — `power_usage` acros
 `CounterMeasure`, and so on — sit on separate branches and never meet in one chain.
 
 `RepairKit` and `ShieldBattery` are the **same function** — the linker folded two identical bodies to
-one address (`0x062f4d70`), so the export names are indistinguishable and the reader is listed once.
+one address (`0x62f4d60`), so the export names are indistinguishable and the reader is listed once.
 `RepairKit`'s base is taken from its folded twin, corroborated by the constructor call above.
 
 **`Archetype::Root`** — 13 own, base **none**. Fits `[AttachedFX]`, `[DynamicAsteroid]`, `[Simple]`, `[TradeLane]`.
@@ -363,7 +363,7 @@ from `RoomData.cpp`, two from `Cockpit.cpp` and one from `GoodList.cpp`:
 `[GoodType]`, `[Lighting]`, `[MonitorPlacement]`, `[RearView]`, `[RepairRobotPlacement]`,
 `[ShipPlacement]`, `[Turret]`
 
-A room file's reader (`RoomData::read_from_ini`, `common.dll` `0x6277400`) also warns and skips
+A room file's reader (`RoomData::read_from_ini`, `common.dll` `0x62770a0`) also warns and skips
 `[Fog]`, `[Effect]` and `[Light]` — names retail uses elsewhere, so they are not among the 35 — and
 accepts `[Room]` for `[Room_Info]` and `[Sound]` for `[Room_Sound]`.
 
@@ -392,11 +392,11 @@ action blocks — `ignite_fuse`, `destroy_root`, `damage_root`, `destroy_group`,
 one of the eleven retail never writes; the next `[fuse]` header ends a fuse, and a block a side does
 not know is skipped. The client's loader (`Freelancer.exe` `0x529e10`) reads `[start_effect]`,
 `[start_cam_particles]`, `[start_explosion]`, `[impulse]` and `[ignite_fuse]` the same way. Each
-action's reader (`ServerFuse::Read`, `0x6dec1d0`, calls them through a vtable) tries
+action's reader (`ServerFuse::Read`, `0x6cfc650`, calls them through a vtable) tries
 `FuseAction::ReadFuseActionValue` for `at_t` and then matches its own keys by name, so the sweep saw
 none of them; the sections below give the addresses. `at_t` is one time on 0–1, or two values as a
-range from which each object's copy of the fuse draws once (`common.dll` `0x62bee60`, `0x62beeb0`);
-without it a block keeps −1 (`0x62bd787`) and never fires. Of the keys retail writes in these
+range from which each object's copy of the fuse draws once (`common.dll` `0x62beed0`, `0x62bef20`);
+without it a block keeps −1 (`0x62bd3d7`) and never fires. Of the keys retail writes in these
 blocks, `[fuse]`'s `LODranges` and `[destroy_group]`'s `separable`, `dmg_hp` and `dmg_obj` are read
 by none of them, and `server.dll` holds none of the last three strings.
 
@@ -1037,7 +1037,7 @@ rather than a real reading (a `[lens_flare] nickname` is not six floats).
 The clearest of these are different fields wearing the same name: `[CollisionConsts]
 damage` takes a name and an amount where `[Zone] damage` takes a number; `[MsnSolar] visit` is a
 string where every `common.dll` reader treats `visit` as an int. `[Zone] faction` is not one of
-them: `common.dll`'s zone reader takes a name and a weight (`0x6337bb8`), as `content.dll`'s does,
+them: `common.dll`'s zone reader takes a name and a weight (`0x6337c38`), as `content.dll`'s does,
 and the scan missed the name.
 
 ## The table
@@ -1066,12 +1066,12 @@ and the scan missed the name.
 `drag_modifier`, ~~`spacedusr_maxparticles`~~, **`mesh`⁺**, **`name`⁺**
 
 **`sort` is read by nothing**: the literal exists, but the zone reader (`common.dll`
-`0x6337520`–`0x6337e09`) never takes it, and no other binary does. `edge_fraction` is clamped to
-[0, 1] and **defaults to 0** (`0x633789a`). `damage`, `drag_modifier`, `interference`, `spacedust`
+`0x63375a0`–`0x6337e89`) never takes it, and no other binary does. `edge_fraction` is clamped to
+[0, 1] and **defaults to 0** (`0x633791a`). `damage`, `drag_modifier`, `interference`, `spacedust`
 and `music` each also set a bit of the `property_flags` word — see
 [ENGINE.md](ENGINE.md#zone-property-flags).
 
-`size` takes up to three floats, and a missing second or third is 0 (`0x63377fc`); what each means
+`size` takes up to three floats, and a missing second or third is 0 (`0x633787c`); what each means
 per shape is in [ENGINE.md](ENGINE.md#zone-shapes). A `drag_modifier` below 1 logs a warning and
 becomes 1. `property_fog_color` is divided by 255 and defaults to white. `visit` is stored with
 `0x20` set. `spin`, set once in retail, is not read in this section, and `mesh` loads a model only
@@ -1079,24 +1079,24 @@ for the `MESH` shape. A `spacedust_maxparticles` of 0, or none, becomes 50 when 
 (`Freelancer.exe` `0x54c013`), and a zone's dust replaces the system's only while
 [`[PerfOptions]`](#perfoptions) `space_dust_detail` is above 0.75 (`0x54bf7e`).
 
-`content.dll`'s zone reader (`0x7097530`) reads `mission_type`, `vignette_type`, `mission_eligible`,
-`usage`, `path_label`, `density` and `repop_time` (`0x7097899`, `0x7097924`, `0x709780f`,
-`0x709778e`, `0x7097622`, `0x7097845`, `0x7097864`). **`difficulty` and `toughness` are read by
+`content.dll`'s zone reader (`0x6fa7980`) reads `mission_type`, `vignette_type`, `mission_eligible`,
+`usage`, `path_label`, `density` and `repop_time` (`0x6fa7ce9`, `0x6fa7d74`, `0x6fa7c5f`,
+`0x6fa7bde`, `0x6fa7a72`, `0x6fa7c95`, `0x6fa7cb4`). **`difficulty` and `toughness` are read by
 nothing in this section**: no zone reader in any binary takes either; `toughness` is matched only by
-the `[Solar]` and `AttachedEquipment` archetype readers (`common.dll` `0x62f3406`, `0x62f540d`). A zone is a random-mission location when it has
+the `[Solar]` and `AttachedEquipment` archetype readers (`common.dll` `0x62f3486`, `0x62f548d`). A zone is a random-mission location when it has
 `mission_type`, or has none and its nickname contains lower-case `vignette` (a case-sensitive
-`strstr`, `0x709760c`); `vignette_type` only says open, field or exclusion.
+`strstr`, `0x6fa7a5c`); `vignette_type` only says open, field or exclusion.
 
-The rest of a zone `content.dll` hands to its population reader (`0x6fe9270`), which takes
+The rest of a zone `content.dll` hands to its population reader (`0x6ef9000`), which takes
 `encounter`, `density_restriction`, `population_additive`, `tradelane_attack` (scaled by 0.01),
 `max_battle_size` and `relief_time`. **An `encounter` owns the `faction` lines that follow it**:
 `encounter = name, level, chance` hashes the name, truncates `level` to an integer and reads
-`chance` as a float (`0x6fe92b7`–`0x6fe92e7`), then the reader reads ahead, adds each
+`chance` as a float (`0x6ef9047`–`0x6ef9077`), then the reader reads ahead, adds each
 `faction = name, weight` to that encounter, and rewinds at the first other key
-(`0x6fe9366`–`0x6fe93df`). A `faction` line anywhere else is skipped by `content.dll` (`0x7097830`),
+(`0x6ef90f6`–`0x6ef916f`). A `faction` line anywhere else is skipped by `content.dll` (`0x6fa7c80`),
 while `common.dll`'s zone reader collects every `faction` line, name and weight, into one zone-wide
-list (`0x6337bb8`). A `repop_time` of 0 or less becomes 1 (`0x709787c`). `zone_creation_distance` is
-matched only by an encounter-file reader (`0x6fe64ee`).
+list (`0x6337c38`). A `repop_time` of 0 or less becomes 1 (`0x6fa7ccc`). `zone_creation_distance` is
+matched only by an encounter-file reader (`0x6ef622e`).
 
 ### `[Hotspot]`
 
@@ -1105,8 +1105,8 @@ matched only by an encounter-file reader (`0x6fe64ee`).
 `name`, `behavior`, `room_switch`, `virtual_room`, `state_read`, `state_send`,
 `set_virtual_room`, **`state_transition`⁺**, **`zoom_in`⁺**, **`zoom_out`⁺**
 
-Read by `common.dll` `RoomData::read_Hotspot_block` (`0x6276d30`). `behavior` is one of twelve names
-(table `0x63e9bc8`). `state_send` is stored and read by nothing in any binary; `state_transition`
+Read by `common.dll` `RoomData::read_Hotspot_block` (`0x62769d0`). `behavior` is one of twelve names
+(table `0x63eabc8`). `state_send` is stored and read by nothing in any binary; `state_transition`
 works. `zoom_in` and `zoom_out` are matched only to log "ERROR: zoom_in/zoom_out is obsolete".
 
 ### `[Object]`
@@ -1122,11 +1122,11 @@ works. `zoom_in` and `zoom_out` are matched only to log "ERROR: zoom_in/zoom_out
 **`group`⁺**, **`ids_info_card`⁺**, **`infocard_ids`⁺**
 
 Eight passes read the section, each a chain of `is_value`, so a repeated key is last-wins unless
-said otherwise: `CSolar::ReadObj` (`common.dll` `0x62b83e0`), on the client and on a multiplayer
+said otherwise: `CSolar::ReadObj` (`common.dll` `0x62b7ff0`), on the client and on a multiplayer
 server; the client's own pass (`Freelancer.exe` `0x5485c0`); at boot, the reputation pass
-(`common.dll` `0x62b91e0`, each object read by `0x62b9020`) and `Universe::Startup`'s own
-(`0x6337e76`); the system's object table (`0x6336300`), which the nav map reads; `content.dll`'s AI
-record (`0x7064770`) and its lane and gate graph (`0x7064c7c`); and last the client's archetype
+(`common.dll` `0x62b8de0`, each object read by `0x62b8c20`) and `Universe::Startup`'s own
+(`0x6337ef6`); the system's object table (`0x6336380`), which the nav map reads; `content.dll`'s AI
+record (`0x6f748a0`) and its lane and gate graph (`0x6f74dac`); and last the client's archetype
 preload (`Freelancer.exe` `0x5547c0`).
 
 `ring`, `burn_color`, `jump_effect` and `dock_script` are read by the client's own pass
@@ -1136,47 +1136,47 @@ clamp and defaults to white (`0x548bb6`). A gate with no `jump_effect` takes `ju
 (`0x502c28`–`0x502c40`), one of the five `[JumpGateEffect]` sections retail ships.
 
 `CSolar::ReadObj` reads neither `ids_name` nor `ids_info`. The object table takes `ids_info`,
-`ids_info_card` and `infocard_ids` as one key (`0x63364d0`–`0x63364fd`), and the reputation pass
-takes `ids_info` and `infocard_ids` (`0x62b90c5`, `0x62b90d7`). **`faction`, `size` and `ambient` are
+`ids_info_card` and `infocard_ids` as one key (`0x6336550`–`0x633657d`), and the reputation pass
+takes `ids_info` and `infocard_ids` (`0x62b8cc5`, `0x62b8cd7`). **`faction`, `size` and `ambient` are
 not read in this section**: no pass takes them. `ambient_color`'s one matcher (`Freelancer.exe`
 `0x520cbb`) is `[Field]`'s.
 
-`nickname` and a known `archetype` are required, or `ReadObj` logs and creates nothing (`0x62b8aa8`,
-`0x62b8af0`, `0x62b8b33`). An archetype whose `solar_radius` exceeds `atmosphere_range` logs an error
-and loads anyway (`0x62b8a4e`). Without a `loadout` the archetype's applies (`0x62b8be8`), but a name
+`nickname` and a known `archetype` are required, or `ReadObj` logs and creates nothing (`0x62b86b8`,
+`0x62b8700`, `0x62b8743`). An archetype whose `solar_radius` exceeds `atmosphere_range` logs an error
+and loads anyway (`0x62b865e`). Without a `loadout` the archetype's applies (`0x62b87f8`), but a name
 that is not found logs `Unable to find [Loadout]` and gives no equipment, not that fallback
-(`0x62b8dd6`); without `destructible` the archetype's applies (`0x62b8e08`). `visit` is stored as a
-byte, so 256 wraps, and `CSolar::init` sets 1 on a sun or a lane ring (`0x62b7aec`). A dockable type
-with neither `dock_with` nor `goto` is logged (`0x62b7aa1`). Each `anim` line adds a continual
-animation (`0x62b877f`, started at `0x62b7b1c`).
+(`0x62b89e6`); without `destructible` the archetype's applies (`0x62b8a18`). `visit` is stored as a
+byte, so 256 wraps, and `CSolar::init` sets 1 on a sun or a lane ring (`0x62b76fc`). A dockable type
+with neither `dock_with` nor `goto` is logged (`0x62b76b1`). Each `anim` line adds a continual
+animation (`0x62b838f`, started at `0x62b772c`).
 
 `behavior` and `pilot` are read by `content.dll` alone. `reputation` defaults to −1, no affiliation
-(`content.dll` `0x7064802`), but the lane and gate graph does not reset it per section
-(`0x7064c91`–`0x7064ce6`), so there a ring without one takes the previous object's. That graph knows
+(`content.dll` `0x6f74932`), but the lane and gate graph does not reset it per section
+(`0x6f74dc1`–`0x6f74e16`), so there a ring without one takes the previous object's. That graph knows
 rings and gates by a case-insensitive compare of the archetype with `Trade_Lane_Ring`, `jumpgate` or
-`jumphole` (`0x7064f26`–`0x7064f64`). `content.dll` keeps the first `base` line (`0x6fc5db1`) where
+`jumphole` (`0x6f75056`–`0x6f75094`). `content.dll` keeps the first `base` line (`0x6ed5621`) where
 every other pass keeps the last. `group` is the only key that sets the reputation pass's affiliation.
 
 `space_costume` is a head, a body and then accessories — no hands. Accessories accumulate across
 repeated lines into eight slots whose count is never tested, and an accessory that is not found is
-dereferenced without a test (`0x62b898b`). `comm_appr` names a whole costume instead and writes the
+dereferenced without a test (`0x62b859b`). `comm_appr` names a whole costume instead and writes the
 same slot, so whichever comes last wins (`CSolar::ReadObj`,
-`common.dll` `0x62b887b`–`0x62b8a02`).
+`common.dll` `0x62b848b`–`0x62b8612`).
 
 `pos` and `rotate` are absolute, `rotate` by the same `EulerMatrix` as a zone's. **`parent` does not
-move the object** (`0x62b85f0`); it is a link only. `spin` is an angular velocity about the object's
-own axes, handed to the physics at creation (`0x62b7cfd`). `goto` is read for two values, a system
-and an object (`common.dll` `0x62b8619`, `content.dll` `0x7064fd3`); no binary reads the third value
+move the object** (`0x62b8200`); it is a link only. `spin` is an angular velocity about the object's
+own axes, handed to the physics at creation (`0x62b790d`). `goto` is read for two values, a system
+and an object (`common.dll` `0x62b8229`, `content.dll` `0x6f75103`); no binary reads the third value
 retail writes there. The tunnel a jump draws comes from `jump_effect`, through its
 [`[JumpGateEffect]`](#jumpgateeffect) `jump_tunnel`. Every object with a `goto` adds a connection
-record whatever its archetype (`common.dll` `0x6337e76`–`0x633814b`), and `server.dll`'s
-`EnumerateConnections` (`0x6deac80`) copies them into ten slots unchecked, so an eleventh jump object
+record whatever its archetype (`common.dll` `0x6337ef6`–`0x63381cb`), and `server.dll`'s
+`EnumerateConnections` (`0x6cfb170`) copies them into ten slots unchecked, so an eleventh jump object
 in a system overruns it.
 
 Five keys an earlier sweep placed here belong elsewhere. `links`, `NavMapScale`, `real_pos` and
 `strid_name` are [`[system]`](#system) keys, read after the universe loader's object pass has ended
-(`common.dll` `0x63382bf`–`0x633836e`, the pass being `0x6337e76`–`0x63381b4`), and `local_faction`
-is [`[SystemInfo]`](#systeminfo)'s (`content.dll` `0x7065180`). None is read in an `[Object]`.
+(`common.dll` `0x633833f`–`0x63383ee`, the pass being `0x6337ef6`–`0x6338234`), and `local_faction`
+is [`[SystemInfo]`](#systeminfo)'s (`content.dll` `0x6f752b0`). None is read in an `[Object]`.
 
 **A lane ring is named after its lane's two ends.** `Freelancer.exe` `0x4e8d30` follows `prev_ring`
 to the first ring and `next_ring` to the last and joins their `tradelane_space_name` values with
@@ -1223,9 +1223,9 @@ never read. An end that is not a lane ring, or whose name is 0, falls back to th
 `body`, `head`, `lefthand`, `righthand`, `room`, `misn`, ~~`rumorknowdb`~~, `know`,
 ~~`knowdb`~~, `accessory`, `base_appr`
 
-Read by `content.dll` `0x6f97ea0`, which first hands each line to the NPC reader it shares with
-`specific_npc.ini` `[NPC]` (`0x7022540`). `rumor` and `rumor_type2` are one parser into one list
-(`0x6fc47a0`).
+Read by `content.dll` `0x6ea7f60`, which first hands each line to the NPC reader it shares with
+`specific_npc.ini` `[NPC]` (`0x6f32950`). `rumor` and `rumor_type2` are one parser into one list
+(`0x6ed4010`).
 
 ### `[start_effect]`
 
@@ -1264,7 +1264,7 @@ a `[VisEffect]` must come before the `[Effect]` that names it.
 
 `nickname`, ~~`filename`~~, `faction`
 
-`content.dll` reads the section by position (`0x7064ae8`): the first line's value is the nickname,
+`content.dll` reads the section by position (`0x6f74c18`): the first line's value is the nickname,
 hashed, and the second's the encounter file. No key is compared, so `filename` is read for its value
 although nothing matches its name, and a third line such as `faction` is not read.
 
@@ -1291,8 +1291,8 @@ although nothing matches its name, and a third line such as `faction` is not rea
 `hardpoint`, `icolor`, `scale`, `blink`, `endpause`, `gap`, `numlights`, ~~`:gap`~~,
 **`color`⁺**, **`setpoint`⁺**
 
-Read by `common.dll` `0x6276f60`. **`numlights` is not read in this section**; only
-`[FlashlightLine]` reads it (`0x627731e`).
+Read by `common.dll` `0x6276c00`. **`numlights` is not read in this section**; only
+`[FlashlightLine]` reads it (`0x6276fbe`).
 
 ### `[loadout]`
 
@@ -1343,10 +1343,10 @@ the type's `Priority` is above G and `generic_priority` is at least G (`0x4f8259
 
 `NPC`, `faction`, `weight`, ~~`offers_missions`~~, `mission_type`
 
-Read by `content.dll` `0x6f9b350`, whose `is_header` goes through a register (`0x6f9b406`).
+Read by `content.dll` `0x6eab350`, whose `is_header` goes through a register (`0x6eab406`).
 `mission_type`'s first value is not read: the literal `DestroyMission` is stored instead
-(`0x6f9b4b0`). `weight` defaults to −1, and a faction weighted 0 or less is never drawn. Each NPC an
-`npc` line lists has its `affiliation` overwritten with this `faction` (`0x6f9adc1`–`0x6f9ae21`).
+(`0x6eab4b0`). `weight` defaults to −1, and a faction weighted 0 or less is never drawn. Each NPC an
+`npc` line lists has its `affiliation` overwritten with this `faction` (`0x6eaade1`–`0x6eaae41`).
 
 ### `[Gun]`
 
@@ -1366,7 +1366,7 @@ Archetype chain: `Gun`.
 **`use_count`⁺**
 
 **The barrels are `HpFire01` onward, consecutive, at most eight** (`CELauncher::Connect`
-`0x6299790`), and every barrel fires every shot. A projectile leaves each barrel toward the aim point;
+`0x62994a0`), and every barrel fires every shot. A projectile leaves each barrel toward the aim point;
 the first barrel's −Z only gates the aim cone. `flash_particle_name` plays attached at `HpFire01`
 alone, while `flash_radius` and `light_anim` make a point light shown in the player's cockpit view
 instead (`Freelancer.exe` `0x52cfd0`). `use_animation` plays on every shot.
@@ -1408,10 +1408,10 @@ Archetype chain: `AttachedEquipment`.
 **`units_per_container`⁺**, **`use_count`⁺**, **`volume`⁺**
 
 `fuse` is a fuse `name`, a start time `t` on its clock and a hit-point threshold, and it may repeat;
-`common.dll` `0x62f18c4` reads it on `[Solar]` and `[ship]`, and the collision-group reader here.
+`common.dll` `0x62f1944` reads it on `[Solar]` and `[ship]`, and the collision-group reader here.
 The threshold is absolute hit points, not a fraction. Damage that crosses down to it lights the fuse
-at `t`, and repair that crosses back above it unlights that burn (`server.dll` `0x6ddb6e5`,
-`0x6ddb731`).
+at `t`, and repair that crosses back above it unlights that burn (`server.dll` `0x6ceb715`,
+`0x6ceb761`).
 
 ### `[room]`
 
@@ -1419,10 +1419,10 @@ at `t`, and repair that crosses back above it unlights that burn (`server.dll` `
 
 `nickname`, `file`
 
-Read by `common.dll` `BaseData::read_Room_block` (`0x6264e60`); an entry missing either key is
-dropped with a message (`0x626503d`). The room's id is the hash of the base id in hex, `_` and its
-`nickname` (`MakeLocationID` `0x6266290`), so a misspelt room is a valid id that names nothing. The
-room file is opened only on first entry into the base (`RoomData::load` `0x6277fb0`).
+Read by `common.dll` `BaseData::read_Room_block` (`0x6264ea0`); an entry missing either key is
+dropped with a message (`0x626507d`). The room's id is the hash of the base id in hex, `_` and its
+`nickname` (`MakeLocationID` `0x62662d0`), so a misspelt room is a valid id that names nothing. The
+room file is opened only on first entry into the base (`RoomData::load` `0x6277c50`).
 
 ### `[Room_Info]`
 
@@ -1434,10 +1434,10 @@ room file is opened only on first entry into the base (`RoomData::load` `0x6277f
 **`goodscart_script_fighter`⁺**, **`goodscart_script_freighter`⁺**, **`is_outside`⁺**,
 **`mesh`⁺**, **`mission_vendor_type`⁺**, **`news_material`⁺**
 
-Read by `common.dll` `0x62757f0`; `[Room]` is an alias of this header in a room file. Of the
+Read by `common.dll` `0x6275490`; `[Room]` is an alias of this header in a room file. Of the
 engine-only keys, `animation_oneshot` plays once, and `cutoff_shadow_z` and
 `extra_shadow_height_offset` are stored with no consumer found. **The other nine are matched only to
-log "obsolete"** (`0x6275834`–`0x6275b49`): both `background_script` keys, all three
+log "obsolete"** (`0x62754d4`–`0x62757e9`): both `background_script` keys, all three
 `goodscart_script_*` variants, and `is_outside`, `mesh`, `mission_vendor_type` and `news_material`.
 
 ### `[Camera]`
@@ -1446,7 +1446,7 @@ log "obsolete"** (`0x6275834`–`0x6275b49`): both `background_script` keys, all
 
 `name`, **`far_plane`⁺**, **`index`⁺**, **`near_plane`⁺**
 
-In a room file (`common.dll` `0x6275e00`) `far_plane`, `index` and `near_plane` are matched only to
+In a room file (`common.dll` `0x6275aa0`) `far_plane`, `index` and `near_plane` are matched only to
 log "obsolete … use a camera name".
 
 ### `[NPC]`
@@ -1456,9 +1456,9 @@ log "obsolete … use a camera name".
 `nickname`, `individual_name`, `affiliation`, `npc_ship_arch`, `voice`, `space_costume`,
 `base_appr`
 
-Read by two `content.dll` readers, keys through a register: `0x7021060`, which takes `nickname`,
+Read by two `content.dll` readers, keys through a register: `0x6f31470`, which takes `nickname`,
 `space_costume`, `voice`, `npc_ship_arch`, `affiliation` and `individual_name`, and the reader
-`[GF_NPC]` shares (`0x7022540`), which also takes `base_appr`, the four body parts and `accessory`.
+`[GF_NPC]` shares (`0x6f32950`), which also takes `base_appr`, the four body parts and `accessory`.
 
 ### `[Room_Sound]`
 
@@ -1478,16 +1478,16 @@ Read by two `content.dll` readers, keys through a register: `0x7021060`, which t
 
 `MarketGood`, `base`
 
-Read by `common.dll` `BaseDataList::load_market_data` (`0x62658c0`), which accepts no other header.
+Read by `common.dll` `BaseDataList::load_market_data` (`0x6265900`), which accepts no other header.
 `MarketGood` is a good, then a required level and a required reputation, a minimum and a maximum
-stock, a transaction type and a price multiplier, each optional (`0x6265a95`–`0x6265b7b`); **an
+stock, a transaction type and a price multiplier, each optional (`0x6265ad5`–`0x6265bbb`); **an
 eighth value is read and discarded**, and retail writes one on every row of `market_ships.ini`. The
 level is tested only in single player. The stock pair is a switch, not a quantity: a good is sold,
 without limit, when the minimum is not 0 and the maximum is above 0 (`Freelancer.exe` `0x437ebd`).
 The transaction type is 0 to buy and sell, 1 for a base that only buys and 2 for one that only
-sells. The multiplier scales the good's `price` at load (`0x6265be1`). A row before the block's
+sells. The multiplier scales the good's `price` at load (`0x6265c21`). A row before the block's
 `base` is dropped, as is one naming no good or holding only defaults, and a later row for the same
-good at the same base replaces the earlier, across files too (`0x6265c6c`).
+good at the same base replaces the earlier, across files too (`0x6265cac`).
 
 ### `[MRoom]`
 
@@ -1495,7 +1495,7 @@ good at the same base replaces the earlier, across files too (`0x6265c6c`).
 
 `fixture`, `nickname`, `character_density`
 
-Read by `content.dll` `0x6f9ab2c` (`character_density` `0x6f9ab9c`, `fixture` `0x6f9abba`).
+Read by `content.dll` `0x6eaab4c` (`character_density` `0x6eaabbc`, `fixture` `0x6eaabda`).
 
 ### `[NewsItem]`
 
@@ -1504,7 +1504,7 @@ Read by `content.dll` `0x6f9ab2c` (`character_density` `0x6f9ab9c`, `fixture` `0
 `base`, `rank`, `icon`, `logo`, `category`, `headline`, `text`, `audio`, `autoselect`,
 **`breaking`⁺**
 
-Read by `content.dll` `0x6fa47b0`. `rank` is the story stage, not the player's level.
+Read by `content.dll` `0x6eb40c0`. `rank` is the story stage, not the player's level.
 
 ### `[NNObjective]`
 
@@ -1550,11 +1550,11 @@ Archetype chain: `Solar`.
 **`explosion_resistance`⁺**, **`infocard_ids`⁺**, **`inherit`⁺**, **`mission_property`⁺**,
 **`rotation_inertia`⁺**, **`toughness`⁺**
 
-**The fourth value of `docking_sphere` is that port's door script** (`0x62f1806`), played forward once
+**The fourth value of `docking_sphere` is that port's door script** (`0x62f1886`), played forward once
 and held while the port is open and backward from wherever it stands when it closes
-(`CEqObj::update_docking_animations` `0x62aaea0`). **`open_anim` belongs to gates**: it is opened only
-for a solar with a jump target (`0x62b7a08`), and a jump gate, jump hole or airlock gate plays it
-forward over 10 s on activation and backward 5 s after deactivation (`0x62b7ea0`), never its docking
+(`CEqObj::update_docking_animations` `0x62aab50`). **`open_anim` belongs to gates**: it is opened only
+for a solar with a jump target (`0x62b7618`), and a jump gate, jump hole or airlock gate plays it
+forward over 10 s on activation and backward 5 s after deactivation (`0x62b7ab0`), never its docking
 spheres' scripts.
 
 The client's own pass over the archetype (`Archetype::CliSolar`, `Freelancer.exe` `0x407bd0`) reads
@@ -1580,10 +1580,10 @@ The client's own pass over the archetype (`Archetype::CliSolar`, `Freelancer.exe
 
 `at_t`, `group_name`, `fate`, `separable`, `dmg_hp`, `dmg_obj`
 
-Read by `server.dll` `0x6deddd0`. `fate` is matched exactly, case and all: `debris` or `disappear`;
+Read by `server.dll` `0x6cfe370`. `fate` is matched exactly, case and all: `debris` or `disappear`;
 anything else logs `FATE_UNKNOWN, using FATE_DISAPPEAR` and disappears. **`separable`, `dmg_hp` and
 `dmg_obj` are not read in this section.** `group_name = random`, folding case, picks a target once
-per object by `rand() · N >> 15` against a count incremented before it is compared (`0x6dedf9d`), so
+per object by `rand() · N >> 15` against a count incremented before it is compared (`0x6cfe53d`), so
 it may pick nothing and never picks the last candidate.
 
 ### `[CharacterPlacement]`
@@ -1592,7 +1592,7 @@ it may pick nothing and never picks the last candidate.
 
 `name`, `start_script`, **`zoom_in`⁺**, **`zoom_out`⁺**
 
-`zoom_in` and `zoom_out` are matched only to log "ERROR: … is obsolete" (`common.dll` `0x62768a0`).
+`zoom_in` and `zoom_out` are matched only to log "ERROR: … is obsolete" (`common.dll` `0x6276540`).
 
 ### `[TexturePanels]`
 
@@ -1629,12 +1629,12 @@ Archetype chain: `Root`.
 
 `name`, `lifetime`, `death_fuse`, `LODranges`*
 
-Read by `common.dll` `Fuse::ReadFuseValues` (`0x62be010`), for both the client (`Freelancer.exe`
-`0x529e10`) and `server.dll` (`0x6dec1d0`). **`LODranges` is not read in this section.**
+Read by `common.dll` `Fuse::ReadFuseValues` (`0x62bdc50`), for both the client (`Freelancer.exe`
+`0x529e10`) and `server.dll` (`0x6cfc650`). **`LODranges` is not read in this section.**
 `lifetime` (default −1, `Freelancer.exe` `0x52a881`) is the seconds the timeline 0 → 1 takes; every
 retail fuse sets it. A `name` already loaded keeps its first definition (`0x52a8ef`, `server.dll`
-`0x6ded17f`). While an unspent fuse with `death_fuse` is on an object (`server.dll` `0x6ddc8a0`),
-damage from anything but a fuse destroys neither the root nor a collision group (`0x6ddb4ae`).
+`0x6cfd5ff`). While an unspent fuse with `death_fuse` is on an object (`server.dll` `0x6cec8d0`),
+damage from anything but a fuse destroys neither the root nor a collision group (`0x6ceb4de`).
 
 ### `[PlayerShipPlacement]`
 
@@ -1654,7 +1654,7 @@ damage from anything but a fuse destroys neither the root nor a collision group 
 
 `nickname`, `start_room`, **`price_variance`⁺**, **`ship_repair_cost`⁺**
 
-Read by `common.dll` `BaseData::read_Base_block` (`0x6264d40`), which a base file also reaches with
+Read by `common.dll` `BaseData::read_Base_block` (`0x6264d80`), which a base file also reaches with
 the header `[Base]`. `nickname` is matched and discarded. `ship_repair_cost` defaults to 0.33.
 
 ### `[voice]`
@@ -1674,7 +1674,7 @@ the header `[Base]`. `nickname` is matched and discarded. `ship_repair_cost` def
 **`ship_sml_01`⁺**, **`ship_sml_02`⁺**, **`ship_sml_03`⁺**, **`start_room`⁺**
 
 **`price_variance`, `ship_repair_cost` and `start_room` are not read by the `universe.ini` reader**
-(`common.dll` `0x6338637`–`0x6338c4d`): they are `[BaseInfo]`'s, read under this header only in a
+(`common.dll` `0x63386b7`–`0x6338ccd`): they are `[BaseInfo]`'s, read under this header only in a
 base file, where `[Base]` is an alias. `ship_*` fill the THN prop templates `$ship_*`
 (`Freelancer.exe` `0x446280`).
 
@@ -1684,13 +1684,13 @@ base file, where `[Base]` is an alias. `ship_*` fill the THN prop templates `$sh
 
 `nickname`, `local_faction`, `diff`, `msg_id_prefix`
 
-Read by `content.dll` in two passes. At startup (`0x6f9b790`) the section's first value is taken as
-the base nickname whatever its key (`0x6f9b9ae`), and the `[BaseFaction]`s up to the next `[MBase]`
-are read with it (`0x6f9b350`); a first value that names no base ends the pass unless another
-`[MBase]` follows at once, so every later base loses its factions (`0x6f9ba05`). On a base's first
-entry the file is read again for that base's `[MVendor]`, `[GF_NPC]` and `[MRoom]` (`0x6f9a800`).
-`diff` defaults to 10 and `local_faction` is stored (`0x6f9b390`); no reader of either was found.
-`msg_id_prefix` goes to the shared comm reader (`common.dll` `0x632e6a0`).
+Read by `content.dll` in two passes. At startup (`0x6eab790`) the section's first value is taken as
+the base nickname whatever its key (`0x6eab9ae`), and the `[BaseFaction]`s up to the next `[MBase]`
+are read with it (`0x6eab350`); a first value that names no base ends the pass unless another
+`[MBase]` follows at once, so every later base loses its factions (`0x6eaba05`). On a base's first
+entry the file is read again for that base's `[MVendor]`, `[GF_NPC]` and `[MRoom]` (`0x6eaa820`).
+`diff` defaults to 10 and `local_faction` is stored (`0x6eab390`); no reader of either was found.
+`msg_id_prefix` goes to the shared comm reader (`common.dll` `0x632e7b0`).
 
 ### `[MVendor]`
 
@@ -1698,7 +1698,7 @@ entry the file is read again for that base's `[MVendor]`, `[GF_NPC]` and `[MRoom
 
 `num_offers`
 
-Read by `content.dll` `0x6f9a983`.
+Read by `content.dll` `0x6eaa9a3`.
 
 ### `[MsnFormation]`
 
@@ -1714,16 +1714,16 @@ Read by `content.dll` `0x6f9a983`.
 `shell_scalar`, `exclude_dynamic_asteroids`, `empty_cube_frequency`, `billboard_count`,
 `color`, ~~`exclude`~~
 
-Two readers, one per kind of file. In an asteroid field (`common.dll` `0x62a5150`–`0x62a5318`) each
+Two readers, one per kind of file. In an asteroid field (`common.dll` `0x62a4e30`–`0x62a4ff8`) each
 `exclusion` adds a zone, and the keys after it apply to that zone: `exclude_billboards`,
 `billboard_count`, `empty_cube_frequency` and `exclude_dynamic_asteroids`, the last honoured only on
-a `SPHERE` or `ELLIPSOID` zone (`0x62a52bf`). In a nebula INI (`Freelancer.exe` `0x505ac1`) the
+a `SPHERE` or `ELLIPSOID` zone (`0x62a4f9f`). In a nebula INI (`Freelancer.exe` `0x505ac1`) the
 reader takes `exclusion` and `fog_far` (default −1, meaning none), then `zone_shell` and three keys
 that belong to the shell model rather than the zone: `shell_scalar` (raised to at least 1),
 `max_alpha` (at most 1) and `exclusion_tint` (divided by 255). Two exclusions that name one shell
 share these, and the last line read wins. `exclusion` does not reset the current shell, so after a
 shell-less exclusion they re-target the previous one. A nebula exclusion must be a `SPHERE` with an
-`edge_fraction`; anything else is logged and kept (`common.dll` `0x62bd010`, `0x62bca90`). **`color`
+`edge_fraction`; anything else is logged and kept (`common.dll` `0x62bcc90`, `0x62bc720`). **`color`
 is not read** in a nebula INI; retail's one use, in `ku04_hiyo_cloud.ini`, has no effect.
 
 ### `[Power]`
@@ -1744,8 +1744,8 @@ Archetype chain: `Power`.
 
 `at_t`, `hardpoint`, `fate`
 
-Read by `server.dll` `0x6dee3d0`. `fate` is matched exactly: `debris`, `disappear` or `loot`.
-`loot` drops the equipment as loot, or as debris where it cannot (`0x6dda056`); any other value
+Read by `server.dll` `0x6cfe9a0`. `fate` is matched exactly: `debris`, `disappear` or `loot`.
+`loot` drops the equipment as loot, or as debris where it cannot (`0x6cea086`); any other value
 disappears as `FATE_UNKNOWN`. `hardpoint = random` picks the way [`[destroy_group]`](#destroy_group)'s
 `random` does.
 
@@ -1767,7 +1767,7 @@ Archetype chain: `Explosion`.
 
 `body`, `head`, `lefthand` and `righthand` are not matched as names: any other key is looked up,
 case-insensitively, in the part-type table `Body`, `Head`, `LeftHand`, `RightHand` (`common.dll`
-`0x63ebd68`, from `load_costumes` `0x6300b80`), and an unknown one logs *Invalid part type*.
+`0x63ecd68`, from `load_costumes` `0x6300bf0`), and an unknown one logs *Invalid part type*.
 `accessory` may repeat up to eight times; a ninth overruns the record unchecked. A nickname that
 `atol` reads as non-zero is taken as the id itself rather than hashed — true of every
 `bodyparts.ini` and `costumes.ini` nickname.
@@ -1794,15 +1794,15 @@ the other two. `ambient_increase` is stored as three bytes. A field zone that is
 
 `asteroid`, `xaxis_rotation`, `yaxis_rotation`, `zaxis_rotation`
 
-Read by `common.dll` `CAsteroidField::load` (`0x62a4cb0`). `asteroid` takes an archetype, a
+Read by `common.dll` `CAsteroidField::load` (`0x62a4990`). `asteroid` takes an archetype, a
 position and three rotations, then an optional eighth value, `mine` or `instant_kill`. The position
 is clamped to [−1, 1] and scaled by half the field's `cube_size`. A missing rotation logs `invalid
 rotation specified for an asteroid` and becomes 0, 0, 0; the rotation is Rz·Ry·Rx in degrees.
-`mine` is read by the server (`server.dll` `0x6df4520`), which arms the rock with its archetype's
+`mine` is read by the server (`server.dll` `0x6d04ab0`), which arms the rock with its archetype's
 `detect_radius`. `instant_kill` is read by the client (`Freelancer.exe` `0x524cb0`): the player's
 ship that touches such a rock is destroyed through `SPBadLandsObjCollision` (`server.dll`
-`0x6de0390`). Retail writes `mine` 70 times and `instant_kill` never. Each `*axis_rotation` takes
-four angles in degrees, defaulting to 0, 90, 180 and 270 (`0x62a4a2f`). The whole field draws with
+`0x6cf0790`). Retail writes `mine` 70 times and `instant_kill` never. Each `*axis_rotation` takes
+four angles in degrees, defaulting to 0, 90, 180 and 270 (`0x62a470f`). The whole field draws with
 one material, the first rock's whose mesh has one (`Freelancer.exe` `0x521552`–`0x521a90`).
 
 ### `[KeyCmd]`
@@ -1828,7 +1828,7 @@ nothing.
 
 `archetype`, `num_to_drop`, `faction`, `difficulty_range`, `weight`
 
-Read by `content.dll` `0x70460b0`. `faction` is matched against the mission's enemy and
+Read by `content.dll` `0x6f56160`. `faction` is matched against the mission's enemy and
 `difficulty_range` against the mission difficulty.
 
 ### `[DataNode]`
@@ -1839,9 +1839,9 @@ Read by `content.dll` `0x70460b0`. `faction` is matched against the mission's en
 `weight`, `Hostile_group`, `difficulty`, `Implemented`, `Allowable_zone_types`,
 `Failure_text`, `Reward_text`
 
-`VignetteParams.ini`, read by `content.dll` `0x708e550` (header test `0x708e6ad`). The three tree
+`VignetteParams.ini`, read by `content.dll` `0x6f9ecb0` (header test `0x6f9ee0d`). The three tree
 headers — this one, `[DecisionNode]` and `[DocumentationNode]` — are one kind of section: each goes
-through the same node reader (`0x7089610`) and data reader (`0x7089150`), so every key here is also
+through the same node reader (`0x6f99d60`) and data reader (`0x6f998c0`), so every key here is also
 read under the other two. `tree_path` is not a tree key but the `[RandomMission]` save key.
 
 ### `[LightSource]`
@@ -1874,11 +1874,11 @@ name` and leaves the curve unset.
 
 `Path`
 
-Loaded by `content.dll` `0x7019410` from three fixed paths: `universe\systems_shortest_path.ini`,
+Loaded by `content.dll` `0x6f29750` from three fixed paths: `universe\systems_shortest_path.ini`,
 `shortest_legal_path.ini` and `shortest_illegal_path.ini`, which retail fills with 50, 35 and 46 of
 these sections. Each `Path` names two systems and then the route between them, both ends included.
 A system missing from them is no error: a lookup for it gives no route, and a course plotted to it
-falls back to one direct waypoint (`0x6fef7e4`).
+falls back to one direct waypoint (`0x6eff48a`).
 
 ### `[KillableSolar]`
 
@@ -1887,9 +1887,9 @@ falls back to one direct waypoint (`0x6fef7e4`).
 `nickname`, `solar_type`, `string_id`, `faction`, `archetype`, `loadout`, `hitpoints`,
 `difficulty`, `pilot_choices`, `only_allowed_in_zone_type`
 
-Read by `content.dll` `0x7084c50`. `string_id` is an index into the installation-name table at string
+Read by `content.dll` `0x6f95040`. `string_id` is an index into the installation-name table at string
 329680, with the next index as the plural. Every material that `only_allowed_in_zone_type` lists must
-be present at the spot (`0x7085332`), so a line naming two never matches a retail zone.
+be present at the spot (`0x6f95762`), so a line naming two never matches a retail zone.
 
 ### `[ShieldGenerator]`
 
@@ -1947,20 +1947,20 @@ Archetype chain: `Ship`.
 **`inherit`⁺**, **`phantom_physics`⁺**
 
 **`num_exhaust_nozzles` counts the engine's nozzles.** The `CEEngine` constructor (`common.dll`
-`0x6295f40`) looks up `HpEngine01` through `HpEngine0N` by the format `HpEngine0%d` and keeps those the
-model has, skipping a missing one silently; unset, N is 9 (`0x62f2013`), and it is never clamped. A
+`0x6295c40`) looks up `HpEngine01` through `HpEngine0N` by the format `HpEngine0%d` and keeps those the
+model has, skipping a missing one silently; unset, N is 9 (`0x62f2093`), and it is never clamped. A
 hardpoint past N carries no flame, and no binary names `HpEngineGlow`. An engine that finds no nozzle
-gives no thrust unless it is `indestructible` (`0x62961e0`).
+gives no thrust unless it is `indestructible` (`0x6295ee0`).
 
-**`bay_door_anim` is the cargo bay, opened only by a jettison** (`CShip::open_bay` `0x62b2e40`,
-`close_bay` `0x62b2fb0`): played forward once, held for what remains of it plus
+**`bay_door_anim` is the cargo bay, opened only by a jettison** (`CShip::open_bay` `0x62b2aa0`,
+`close_bay` `0x62b2c10`): played forward once, held for what remains of it plus
 `JETTISON_CLEARANCE_TIME`, then backward, with every shield off while it is open. Jettisoned cargo
 leaves from `HP_bay_surface` toward `HP_bay_external`, or from the centre along −Y when either is
-missing (`server.dll` `0x6df1300`).
+missing (`server.dll` `0x6d01860`).
 
 **`shield_link` names a `[Shield]`, the hardpoint its model mates to, and then generator
-hardpoints** (`0x62f192f`). A bubble is made only when a shield generator is mounted on one of those
-(`0x62abf30`), and it is mated by the shield model's `SpConnect`.
+hardpoints** (`0x62f19af`). A bubble is made only when a shield generator is mounted on one of those
+(`0x62abbe0`), and it is mated by the shield model's `SpConnect`.
 
 ### `[accessory]`
 
@@ -1969,9 +1969,9 @@ hardpoints** (`0x62f192f`). A bubble is made only when a shield generator is mou
 `nickname`, `mesh`, `hardpoint`, `body_hardpoint`, **`material_library`⁺**
 
 `hardpoint` is the prop's own hardpoint and `body_hardpoint` the character's (`common.dll`
-`get_accessory_hardpoint` `0x62b6cf0`, `get_character_hardpoint` `0x62b6d00`).
+`get_accessory_hardpoint` `0x62b6900`, `get_character_hardpoint` `0x62b6910`).
 `material_library` may repeat, each line appended in order and loaded with the prop
-(`load_accessory` `0x62ffef0`). Accessories ignore the `[Skeleton]`, `[DetailSwitchTable]` and
+(`load_accessory` `0x62fff60`). Accessories ignore the `[Skeleton]`, `[DetailSwitchTable]` and
 `[PetalAnimations]` grouping the other parts take; see [COSTUME.md](COSTUME.md#accessories).
 
 ### `[Commodity]`
@@ -2027,9 +2027,9 @@ file `li02.ini`, where nothing reads either.
 
 `permutation_count`*, `voice`, `gender`, `supports_roles`
 
-Read by `content.dll` (header `0x7096351`), keys through a register: `voice`, `gender` (`0x7096476`,
-compared with `male`) and `supports_roles` (`0x70964c4`). A spawned pilot is male with the share of
-its faction's voices that are male (`0x703f650`). `permutation_count`, written only in
+Read by `content.dll` (header `0x6fa6791`), keys through a register: `voice`, `gender` (`0x6fa68b6`,
+compared with `male`) and `supports_roles` (`0x6fa6904`). A spawned pilot is male with the share of
+its faction's voices that are male (`0x6f4f7c0`). `permutation_count`, written only in
 `MISSIONS/voice_properties.ini`, is matched at no call site found.
 
 ### `[key]`
@@ -2067,8 +2067,8 @@ Archetype chain: `Asteroid`.
 
 `actor`, `NPC`, `fidget`, `spot`
 
-Read by `content.dll` `CharacterEncounter::load` (`0x6fc4c30`), keys through a register: `actor`
-`0x6fc5230`, `npc` `0x6fc530d`, `fidget` `0x6fc5379`.
+Read by `content.dll` `CharacterEncounter::load` (`0x6ed44a0`), keys through a register: `actor`
+`0x6ed4aa0`, `npc` `0x6ed4b7d`, `fidget` `0x6ed4be9`.
 
 ### `[shape]`
 
@@ -2088,13 +2088,13 @@ After a bare `tex_shape` it logs `bad texture id`.
 `dynamic_loot_commodity`, `asteroid_loot_count`, `dynamic_loot_count`,
 `asteroid_loot_difficulty`, `dynamic_loot_difficulty`, `zone`
 
-Read by `common.dll` `0x62a531d`–`0x62a5598`. The four `asteroid_loot_*` keys are matched and
-discarded (`0x62a54bb`–`0x62a54f0`); only the `dynamic_loot_*` keys and `zone` build anything, and a
-section with neither `dynamic_loot_container` nor `dynamic_loot_commodity` is dropped (`0x62a5504`).
+Read by `common.dll` `0x62a4ffd`–`0x62a5278`. The four `asteroid_loot_*` keys are matched and
+discarded (`0x62a519b`–`0x62a51d0`); only the `dynamic_loot_*` keys and `zone` build anything, and a
+section with neither `dynamic_loot_container` nor `dynamic_loot_commodity` is dropped (`0x62a51e4`).
 `dynamic_loot_count` takes two values, each truncated and raised to at least 1, the first lowered
-to the second where larger (`0x62a5443`–`0x62a547c`). `dynamic_loot_difficulty` is clamped to
-[1, 100] (`0x62a5491`–`0x62a54b6`): one destroyed rock in that many drops. A `zone` that is not
-found logs a `get_non_const_zone` warning (`0x633c387`) and the record goes to the field's own zone.
+to the second where larger (`0x62a5123`–`0x62a515c`). `dynamic_loot_difficulty` is clamped to
+[1, 100] (`0x62a5171`–`0x62a5196`): one destroyed rock in that many drops. A `zone` that is not
+found logs a `get_non_const_zone` warning (`0x633c467`) and the record goes to the field's own zone.
 
 ### `[DecisionNode]`
 
@@ -2139,8 +2139,8 @@ alternative to `offset_dist`: the same field, flagged as a fraction rather than 
 
 `at_t`, `fuse`, `fuse_t`
 
-Read by `server.dll` `0x6deea30`, and by `Freelancer.exe` `0x52c340`, which reads `fuse` and not
-`fuse_t`. `fuse_t` defaults to 0 (`server.dll` `0x6dec26c`): the server lights the named fuse there
+Read by `server.dll` `0x6cfefd0`, and by `Freelancer.exe` `0x52c340`, which reads `fuse` and not
+`fuse_t`. `fuse_t` defaults to 0 (`server.dll` `0x6cfc6ec`): the server lights the named fuse there
 with the same burn and attacker, and unlights it when this burn is undone; the client only preloads
 the fuse.
 
@@ -2187,7 +2187,7 @@ keys**: their strings belong to the gun, munition and `[Cursor]` readers (`0x40a
 `Location`, `autoplay`, `relocate_player`, `action`, `mission_text_id`, `offer`, `accept`,
 `decision`, `decline`, `start_room`, `nooffer_text_id`, `reject`, **`greet`⁺**, **`walkup`⁺**
 
-`decline` and `reject` are the same script type (`0x6fc50d3`). `greet` and `walkup` are read and
+`decline` and `reject` are the same script type (`0x6ed4943`). `greet` and `walkup` are read and
 never used; no reader of `nooffer_text_id`'s stored value was found.
 
 ### `[Clouds]`
@@ -2215,7 +2215,7 @@ and never drawn, and only `disable_lightning_flash` is read back by the draw.
 
 `faction`, `archetype`, `name`, `type`, **`why_desired`⁺**
 
-Read by `content.dll` `0x7085460` (`why_desired` at `0x7085681`). `name` is an index into the loot-name
+Read by `content.dll` `0x6f95890` (`why_desired` at `0x6f95ab1`). `name` is an index into the loot-name
 table at string 330680, not a string id.
 
 ### `[Engine]`
@@ -2258,7 +2258,7 @@ nozzles (see `num_exhaust_nozzles` under `[ship]`), each with its hardpoint's wh
 In a nebula INI the reader (`Freelancer.exe` `0x5054d0`) takes only `near` (default 0), `distance`
 (default 10 000) and `color`. **`opacity` is not read here** — it is the nebula `[Exterior]`'s key
 (`0x5053c4`) — and `fog_enabled` is read by nothing. The `[Fog] is obsolete` warning belongs to the
-base-room reader (`common.dll` `0x6277559`), not to nebulae.
+base-room reader (`common.dll` `0x62771f9`), not to nebulae.
 
 ### `[Nebula]`
 
@@ -2316,13 +2316,13 @@ ambient. `sun_burnthrough_intensity` defaults to 0.5 (`0x504ab7`) and `sun_burnt
 `large_ship_names`, `scan_announce`, `scan_chance`, `firstname_female`,
 **`assassinate_target`⁺**
 
-Read by `content.dll` `0x703f700` from `faction_prop.ini`, every key through a register, the name
-lists through `0x70420a0`; `rank_desig` is matched at no call site found. `assassinate_target` is
+Read by `content.dll` `0x6f4f870` from `faction_prop.ini`, every key through a register, the name
+lists through `0x6f52230`; `rank_desig` is matched at no call site found. `assassinate_target` is
 read and stored, and no reader of the stored value was found. A pilot is named from `firstname_male`
 when male and `firstname_female` otherwise, with a `lastname`; an empty list there, in
-`formation_desig` or in `large_ship_names` is read through a null range (`0x704166e`). A random
+`formation_desig` or in `large_ship_names` is read through a null range (`0x6f517fe`). A random
 mission's assassination target is always male, so an enemy faction without `firstname_male` is never
-one (`0x708b12e`–`0x708b19c`). `legality` decides which job-board zones a faction's offers use, and
+one (`0x6f9b88e`–`0x6f9b8fc`). `legality` decides which job-board zones a faction's offers use, and
 `jump_preference` (`jumpgate` or `jumphole`, compared case-sensitively) which jumps they may cross.
 
 ### `[RepChangeEffects]`
@@ -2331,10 +2331,10 @@ one (`0x708b12e`–`0x708b19c`). `legality` decides which job-board zones a fact
 
 `empathy_rate`, `event`, `Group`
 
-Read by `content.dll` from `empathy.ini` (header `0x7040776`), keys through a register. The
+Read by `content.dll` from `empathy.ini` (header `0x6f50906`), keys through a register. The
 `random_mission_success`, `_failure` and `_abortion` events are what a job-board mission's outcome
-changes the offering faction's standing by, spread through its `empathy_rate` lines (`0x7040e00`);
-a bribe spreads through the same rates (`0x7040ac0`).
+changes the offering faction's standing by, spread through its `empathy_rate` lines (`0x6f50f90`);
+a bribe spreads through the same rates (`0x6f50c50`).
 
 ### `[system]`
 
@@ -2348,18 +2348,18 @@ a bribe spreads through the same rates (`0x7040ac0`).
 This is `universe.ini`'s system list. Inside a system file the header `[System]` is another name for
 [`[SystemInfo]`](#systeminfo).
 
-Read by `common.dll` `0x63372dd`–`0x63383c7` in one pass. `file` is relative to `DATA\UNIVERSE` and
-is parsed the moment it is read (`0x6337452`), so `nickname` must come first and a `[Base]` must
+Read by `common.dll` `0x633735d`–`0x6338447` in one pass. `file` is relative to `DATA\UNIVERSE` and
+is parsed the moment it is read (`0x63374d2`), so `nickname` must come first and a `[Base]` must
 come before the `[system]` whose objects name it. A repeated key overwrites, and any other key is
 ignored without a message. `pos` is three floats with no default, and nothing resets it between
-sections (`0x63372f6`–`0x63373ab`), so a section without it keeps the previous system's; only the
+sections (`0x6337376`–`0x633742b`), so a section without it keeps the previous system's; only the
 universe map reads it. A system's `visit` is a byte of which only `0x01` and `0x80` are tested
 ([ENGINE.md](ENGINE.md#visit-flags)), and `NavMapScale` defaults to 1; the system map multiplies
 world X and Z by it (`Freelancer.exe` `0x4918a5`, `0x491a74`). `links` is matched and
-dropped (`0x63382e5`), and `real_pos` is a second spelling of `pos` (`0x633836d`). Without
+dropped (`0x6338365`), and `real_pos` is a second spelling of `pos` (`0x63383ed`). Without
 `msg_id_prefix` the loader logs an error unless the nickname is on a hard-coded list
-(`0x633848b`–`0x633859d`). A second section with a nickname already taken is refused after its file
-has been read, so that file's zones and objects stay (`0x633844d`).
+(`0x633850b`–`0x633861d`). A second section with a nickname already taken is refused after its file
+has been read, so that file's zones and objects stay (`0x63384cd`).
 
 ### `[ambient]`
 
@@ -2397,7 +2397,7 @@ Read by the system loader (`Freelancer.exe` `0x553cf5`), which takes **only `spa
 
 Read by the system loader (`Freelancer.exe` `0x5537f6`): `space`, `danger` and `battle` are the
 three music ids (`0x553830`, `0x553858`, `0x553879`), and `explore` is matched only to log `explore
-music is obsolete` (`0x55389a`). `common.dll` reads `space` as well, at boot (`0x6337e0e`).
+music is obsolete` (`0x55389a`). `common.dll` reads `space` as well, at boot (`0x6337e8e`).
 
 ### `[Spiels]` ‡
 
@@ -2405,7 +2405,7 @@ music is obsolete` (`0x55389a`). `common.dll` reads `space` as well, at boot (`0
 
 `ShipDealer`*, ~~`CommodityDealer`~~, ~~`EquipmentDealer`~~
 
-**Read by nothing.** The room reader (`common.dll` `0x6277400`) skips it without a message, and no
+**Read by nothing.** The room reader (`common.dll` `0x62770a0`) skips it without a message, and no
 binary contains `Spiels`. The `ShipDealer` literal is a room nickname the executable compares.
 
 ### `[SystemInfo]`
@@ -2420,8 +2420,8 @@ reset, so a file without it keeps the previous system's; before any system sets 
 distance 1000 less, and **reset to 21 000 on every load** (`0x553768` → `0x410130`).
 
 **`name` is not read in this section.** The executable's handler takes `space_color` and
-`space_farclip`, `content.dll` takes `rpop_solar_detection` (`0x7064930`) and `local_faction`
-(`0x7065180`), and `common.dll` matches no `[SystemInfo]`.
+`space_farclip`, `content.dll` takes `rpop_solar_detection` (`0x6f74a60`) and `local_faction`
+(`0x6f752b0`), and `common.dll` matches no `[SystemInfo]`.
 
 ### `[AttachedFX]`
 
@@ -2561,8 +2561,8 @@ missing one leaves the part at its defaults. An intensity fade of 0 is stored as
 
 `at_t`
 
-Read by `server.dll` `0x6dedaa0`. It destroys the object at once, with its archetype's explosion
-and loot (`0x6dedad0`).
+Read by `server.dll` `0x6cfe040`. It destroys the object at once, with its archetype's explosion
+and loot (`0x6cfe070`).
 
 ### `[InternalFX]`
 
@@ -2577,7 +2577,7 @@ Archetype chain: `InternalFXEquip`.
 **`phantom_physics`⁺**, **`rotation_inertia`⁺**, **`tractored_explosion`⁺**, **`type`⁺**,
 **`units_per_container`⁺**, **`use_count`⁺**, **`volume`⁺**
 
-**`use_animation` plays from creation and loops** (`CEInternalFX` `0x629ffd0`, loop flag 2) until
+**`use_animation` plays from creation and loops** (`CEInternalFX` `0x629fcc0`, loop flag 2) until
 the equipment is gone; activation does not touch it. `use_sound` is a 3D sound at the object, started
 at creation (`Freelancer.exe` `0x532530`). The three sound-cone keys are read by
 `Archetype::CliEQInternalFX` (`Freelancer.exe` `0x40b9f0`).
@@ -2723,7 +2723,7 @@ Archetype chain: `Armor`.
 
 `node_id`, `documentation`, `child_node`
 
-Matched at `content.dll` `0x708e66e`. `documentation` writes the same field as `nickname`, so it is a
+Matched at `content.dll` `0x6f9edce`. `documentation` writes the same field as `nickname`, so it is a
 builder command, not a comment.
 
 ### `[DynamicLightning]`
@@ -2780,8 +2780,8 @@ A system file's preload lists, read by the system loader (`Freelancer.exe` `0x55
 
 `at_t`, `hardpoint`, `radius`, `force`, `pos_offset`, `damage`
 
-Read by `server.dll` `0x6deebd0`, and by `Freelancer.exe` `0x52bf90`, which does not read `damage`.
-On the server it sets off an explosion named `FuseImpulse` (`0x6deedd8`) with `radius`, impulse
+Read by `server.dll` `0x6cff170`, and by `Freelancer.exe` `0x52bf90`, which does not read `damage`.
+On the server it sets off an explosion named `FuseImpulse` (`0x6cff378`) with `radius`, impulse
 `force` and hull damage `damage`, so it pushes and damages everything in range; the client only
 pushes nearby objects with a linear impulse.
 
@@ -2912,14 +2912,14 @@ Archetype chain: `CloakingDevice`.
 **`units_per_container`⁺**, **`use_count`⁺**
 
 **Out means out of sight.** Cloaking ramps linearly over `cloakout_time` and decloaking over
-`cloakin_time` (`CECloakingDevice::Update` `0x6294910`). The hull's alpha is multiplied by one minus
+`cloakin_time` (`CECloakingDevice::Update` `0x6294660`). The hull's alpha is multiplied by one minus
 the ramp through the cloak material (`flmaterials.dll` `0x66f4010`), or by one minus its smoothstep on
 a `nomad` hull's own material (`0x66f8c50`). At the end of the ramp nothing of the ship draws,
 attached particle effects included; until then they draw at full strength (`Freelancer.exe`
 `0x533710`, `0x4f86c0`). Cloaking spawns `cloakout_fx` on the device's root part; decloaking spawns
 `cloakin_fx` detached at the ship's origin, with its velocity (`0x532010`). Reversing mid-ramp snaps
-the device back and freezes the fade where it was (`0x6294a20`), and a new device starts cloaked
-(`0x6294710`).
+the device back and freezes the fade where it was (`0x6294770`), and a new device starts cloaked
+(`0x6294460`).
 
 ### `[MissionCreatedSolar]`
 
@@ -2957,8 +2957,8 @@ effect shape file.
 
 `at_t`, `damage_type`, `hitpoints`
 
-Read by `server.dll` `0x6dedb50`. `hitpoints` is an integer. `damage_type` folds case, and only
-`absolute` is tested (`0x6dedb98`): absolute damage is applied only if the root stays above 0, and
+Read by `server.dll` `0x6cfe0f0`. `hitpoints` is an integer. `damage_type` folds case, and only
+`absolute` is tested (`0x6cfe138`): absolute damage is applied only if the root stays above 0, and
 any other value, or none, is relative damage that can kill.
 
 ### `[DetailSwitchTable]`
@@ -2967,7 +2967,7 @@ any other value, or none, is relative damage that can kill.
 
 `switch`, **`fovx`⁺**, **`sizex`⁺**
 
-`DetailSwitchTable::read_from_ini` (`common.dll` `0x62feec0`). `switch` rows are appended in file order
+`DetailSwitchTable::read_from_ini` (`common.dll` `0x62fef70`). `switch` rows are appended in file order
 and looked up assuming the percentage descends. `fovx` is stored halved, defaulting to 40; `sizex`
 defaults to 1280 and is read but never used. Every part listed after a table takes it until the next;
 how a level's fraction becomes a distance is in [DEFORMABLE.md](../modules/DEFORMABLE.md#level-fractions).
@@ -2993,7 +2993,7 @@ Read by `Freelancer.exe` `0x50f3a0`.
 
 `anim`
 
-Each header starts a fresh list that every part after it takes (`load_bodyparts` `0x6300500`), and
+Each header starts a fresh list that every part after it takes (`load_bodyparts` `0x6300570`), and
 **nothing reads the lists back**: `bodypart::get_petal_anims` has no caller in any retail binary. The
 scripts a character plays are found by name across the `.anm` files the global `[Animations]` lists.
 
@@ -3256,8 +3256,8 @@ Archetype chain: `CounterMeasureDropper`.
 
 `group_name`, `at_t`, `damage_type`, `hitpoints`
 
-Read by `server.dll` `0x6dee120`. `hitpoints` is an integer. `damage_type` is compared exactly
-(`0x6dee1ed`); `absolute` sets the group to `hitpoints`.
+Read by `server.dll` `0x6cfe6c0`. `hitpoints` is an integer. `damage_type` is compared exactly
+(`0x6cfe78d`); `absolute` sets the group to `hitpoints`.
 
 ### `[EngineKillBlock]` ‡
 
@@ -3352,12 +3352,12 @@ dereferences without a test (`Freelancer.exe` `0x54c8e0`).
 **`logid`⁺**, **`num_kills`⁺**, **`num_misn_failures`⁺**, **`num_misn_successes`⁺**,
 **`rep_group`⁺**, **`starting_ring`⁺**, **`tstamp`⁺**, **`wg`⁺**
 
-A save's player, read by `server.dll` from `0x6e36e6a`, partly through a register
-(`0x6e37166`–`0x6e38198`). `base` is the base the player is in, or else the last one, and
-`last_base` the last; `location` is a room id, written only when not 0 (`0x6e3d160`). An unknown
-base is an error. `rotate` is written from the ship's orientation by `server.dll` `0x6e3d065`, in
+A save's player, read by `server.dll` from `0x6d4727a`, partly through a register
+(`0x6d47576`–`0x6d485a8`). `base` is the base the player is in, or else the last one, and
+`last_base` the last; `location` is a room id, written only when not 0 (`0x6d4d840`). An unknown
+base is an error. `rotate` is written from the ship's orientation by `server.dll` `0x6d4d745`, in
 degrees with `%g`, so to six significant digits; when `√(R00² + R10²)` is at most 2⁻¹⁹
-(`0x6e59604`) it writes z = 0 and puts the whole twist in x.
+(`0x6d6b6a0`) it writes z = 0 and puts the whole twist in x.
 
 ### `[RenderManager]` ‡
 
@@ -3519,7 +3519,7 @@ Not a camera `cameras.ini`'s loader accepts: it logs `Unknown camera type? (%s)`
 `Freelancer.exe` reads its own keys at `0x5b0cb6`, calling `is_header` and `is_value` through a
 register, which the sweep did not follow: `fonts`, `rich_fonts`, `sounds`, `voices`, `effects` (each
 file to the effects loader at `0x40eac0`), `effect_shapes`, `debris`, `intro`, `HUD` and `igraph`
-(`0x5b0ce9`–`0x5b0eba`). `fuses` is read by `common.dll` `0x62be620`.
+(`0x5b0ce9`–`0x5b0eba`). `fuses` is read by `common.dll` `0x62be260`.
 
 ### `[DeathCamera]`
 
@@ -3541,7 +3541,7 @@ A `cameras.ini` camera — see [`[CockpitCamera]`](#cockpitcamera).
 
 `at_t`, `origin_hardpoint`
 
-Read by `server.dll` `0x6def500`.
+Read by `server.dll` `0x6cffaa0`.
 
 ### `[EngineEquipConsts]`
 
@@ -3556,7 +3556,7 @@ Read by `server.dll` `0x6def500`.
 **`MAX_DELTA_FX_THROTTLE` is a rate limit, in units per second**, on the value the flames are fed.
 The steady times and the attenuation keys shape the engine sounds (`Freelancer.exe` `0x528240`) and
 no effect. Unset, the lower-case keys default to a cruising speed of 300, an acceleration time of 5,
-a drag of 3 and a flame throttle of 0.9 (`common.dll` `0x63ea5cc`–`0x63ea5dc`).
+a drag of 3 and a flame throttle of 0.9 (`common.dll` `0x63eb5cc`–`0x63eb5dc`).
 
 ### `[Error]`
 
@@ -3659,10 +3659,10 @@ own type and skip every visibility test (`0x5033e0`).
 
 `npc_locked_gate`, `locked_gate`
 
-`initialworld.ini`, read by `content.dll` `0x7057da0`. A lock is a refused dock, keyed by the hash of
-the object docked with (`0x705cba0`, `0x705d1a0`), so it belongs to one jump end and never to the
+`initialworld.ini`, read by `content.dll` `0x6f67cd0`. A lock is a refused dock, keyed by the hash of
+the object docked with (`0x6f6c920`, `0x6f6cf20`), so it belongs to one jump end and never to the
 pair. `locked_gate` stops every player, single-player and multiplayer; `npc_locked_gate` stops
-ambient traffic only (`0x705d440`), and ambient traffic never picks a locked object as a destination.
+ambient traffic only (`0x6f6d1c0`), and ambient traffic never picks a locked object as a destination.
 Retail locks 27 ids for players and 36 for traffic, six of which name no object.
 
 ### `[make_invincible]`
@@ -3671,7 +3671,7 @@ Retail locks 27 ids for players and 36 for traffic, six of which name no object.
 
 `turn_on`, **`at_t`⁺**
 
-Read by `server.dll` `0x6def3d0`. `turn_on` defaults to true (`0x6dec5ae`); retail's one block has
+Read by `server.dll` `0x6cff970`. `turn_on` defaults to true (`0x6cfca2e`); retail's one block has
 no `at_t`, so it never fires.
 
 ### `[Maneuvers]` ‡
@@ -3695,11 +3695,11 @@ no `at_t`, so it never fires.
 **`rm_failed`⁺**, **`rumor`⁺**, **`ship_type_killed`⁺**, **`sys_visited`⁺**,
 **`tlr_exception`⁺**, **`total_cash_earned`⁺**, **`total_time_played`⁺**
 
-The save game's per-player record, read by `content.dll` `0x7038370`. `locked_gate` adds a lock for
-this player alone (`0x7038431`), and a save writes back every lock the player holds, those of
-`initialworld.ini` included. The statistics go through `0x7039740`: `rm_completed`, `rm_failed` and
+The save game's per-player record, read by `content.dll` `0x6f483d0`. `locked_gate` adds a lock for
+this player alone (`0x6f48491`), and a save writes back every lock the player holds, those of
+`initialworld.ini` included. The statistics go through `0x6f49780`: `rm_completed`, `rm_failed` and
 `rm_aborted` each hold a random-mission kind and a count. The save's
-[`[RandomMission]`](#randommission) is read in the same pass (`0x70385df`).
+[`[RandomMission]`](#randommission) is read in the same pass (`0x6f4863f`).
 
 ### `[NavBar]`
 
@@ -3919,8 +3919,8 @@ Archetype chain: `Equipment`.
 
 `Mission`, `MissionNum`, `delta_worth`, **`debug`⁺**, **`ship_bought`⁺**
 
-The save game's story state, read by `content.dll` `0x6f968d0` with names through pointers
-(`0x70bd2e0`–`0x70bd2f4`); `MissionNum` is the story stage.
+The save game's story state, read by `content.dll` `0x6ea6900` with names through pointers
+(`0x6fce2e0`–`0x6fce2f4`); `MissionNum` is the story stage.
 
 ### `[Target]` ‡
 
@@ -3974,8 +3974,8 @@ Archetype chain: `Root`.
 `at_t`, `ang_drag_scale`, `turn_throttle_z`, `turn_throttle_x`, `turn_throttle_y`, `throttle`,
 **`engine_kill`⁺**
 
-Read by `server.dll` `0x6def000`. `ang_drag_scale` defaults to 1, each `turn_throttle_*` is a min and
-max defaulting to 0, 1, and `throttle` to 0, 0. The copy each object takes (`0x6def3a0`) keeps
+Read by `server.dll` `0x6cff5a0`. `ang_drag_scale` defaults to 1, each `turn_throttle_*` is a min and
+max defaulting to 0, 1, and `throttle` to 0, 0. The copy each object takes (`0x6cff940`) keeps
 `ang_drag_scale`, `throttle` and `engine_kill` but not the three turn ranges, so every axis draws
 from 0 to 1.
 
@@ -4018,8 +4018,8 @@ A `cameras.ini` camera — see [`[CockpitCamera]`](#cockpitcamera).
 ### `[damage_hp_attachment]`
 
 **Not in retail data.** The [fuse action](#sections-the-engine-matches-that-retail-never-contains)
-retail never writes. `server.dll` `0x6dee770` reads it; `damage_type` is compared exactly
-(`0x6dee83d`).
+retail never writes. `server.dll` `0x6cfed40` reads it; `damage_type` is compared exactly
+(`0x6cfee0d`).
 
 **`at_t`⁺**, **`damage_type`⁺**, **`hardpoint`⁺**, **`hitpoints`⁺**
 
@@ -4165,10 +4165,10 @@ file (`0x5b3b9e`, `0x5b3c83`). `star_sphere` sets the starsphere level (`0x552cd
 **`rep_hit`⁺**, **`rep_reward`⁺**, **`reward`⁺**, **`tree_path`⁺**, **`type`⁺**
 
 A save's job-board mission, read by `content.dll` with every key through a register: `type` by the
-player record (`0x7038603`), the offer's keys by `0x703d310`, the mission's by `0x6fe0ab0`, and
-`tree_path` by the decision tree (`0x70897d9`). `objective_pos` is read as integers, so it truncates
+player record (`0x6f48663`), the offer's keys by `0x6f4d420`, the mission's by `0x6ef0890`, and
+`tree_path` by the decision tree (`0x6f99f29`). `objective_pos` is read as integers, so it truncates
 to whole metres. Loading rebuilds the mission from `random_seed`, and fails if the random-mission
-files no longer build it (`0x6fe0dc1`).
+files no longer build it (`0x6ef0ba1`).
 
 ### `[RearView]`
 

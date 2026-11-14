@@ -266,13 +266,13 @@ reads them, and `Freelancer.exe` copies them onto the draw object of a compound 
 (`0x451ef0`). `lt_grp` partitions lighting: a compound or character takes at most the four
 best-scoring lights of its own group, scored once at its centre (`0x5572b0` → `0x5586f0`). `srt_grp`
 is a signed byte, and the room draws its groups in ascending order (`0x44b570`), so negative groups
-come first. `usr_flg` is a render type (`common.dll` `ThornGetRenderType`, `0x627c0b0`): 0 an
+come first. `usr_flg` is a render type (`common.dll` `ThornGetRenderType`, `0x627bd60`): 0 an
 ordinary depth-tested draw, 1 a starsphere locked to the camera's position, 2 a backdrop drawn with
 its own near 1 and far 200,000 — both without depth.
 
 **`template_name`** (code): `"NULL"` reads as empty, and a `PSYS`, `COMPOUND` or `DEFORMABLE` without
 one takes its `entity_name` (`0x6f28a60`). On a `COMPOUND`, `userprops.category` picks the table,
-matched **exactly, case included** (`common.dll` `0x631c5e0`): `Spaceship` `[Ship]`, `Solar`
+matched **exactly, case included** (`common.dll` `0x631c750`): `Spaceship` `[Ship]`, `Solar`
 `[Solar]`, `Asteroid` `[Asteroid]`, `Equipment` any equipment section, `Room`, `Equipment Cart` and
 `Prop` `petaldb.ini [ObjectTable]`; any other category loads nothing. A leading `$` indirects through
 the current base's `[Base] terrain_*` (`0x446280`), and a `Spaceship` named `PlayerShip` is the
@@ -550,7 +550,7 @@ frame handed back (a hardpoint's) is taken out of world space by `inverse(S)`. T
 THORN's scene frame — it keeps its own, `C`, in the host — so scene space is world space wherever `C`
 is the identity, which is every route but one: the script a room character loops, its fidget, is
 anchored on the character's setpoint, `C = setpoint · G⁻¹`, `G` being the first non-player
-`DEFORMABLE`'s `[R | (x, floor_height, z)]` (`Freelancer.exe` `0x445340`, `common.dll` `0x627bd80`).
+`DEFORMABLE`'s `[R | (x, floor_height, z)]` (`Freelancer.exe` `0x445340`, `common.dll` `0x627ba30`).
 Compounds and characters are drawn at `C · T`; effects, lights and 3D sounds take THORN's frame
 unchanged.
 
@@ -706,7 +706,7 @@ switches them on (`Freelancer.exe` `0x44ee06`, `0x44ee35`).
 entity whose setting is off for the player's cutscene-detail slider is **never created**
 (`0x44ee52`–`0x44ee72`). A `set = name, t` line is on when the slider is at least `t`, a
 `set_less = name, t` line when it is below `t`, and a name the file does not list is on
-(`common.dll` `0x627a920`). Retail uses it to give each story scene exactly one of a moving and a
+(`common.dll` `0x627a5c0`). Retail uses it to give each story scene exactly one of a moving and a
 static camera monitor, and to thin sounds, props and effects at low detail.
 
 `TextString` holds an IDS id as a decimal string (`259608.00000`); `TextStart` is when it shows, in

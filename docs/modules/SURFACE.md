@@ -538,17 +538,17 @@ library does neither: `readSurfaceLibrary` reports what the bytes say.
 
 ### What the game builds from a part
 
-Read out of `common.dll`, which links IVP statically. `PhyArch::LoadSurfaces` (`0x62800a0`) hands the
-`surf` chunk to IVP verbatim, as the compact surface it is. `BuildIVP_Real` (`0x6288dd0`) gives an
+Read out of `common.dll`, which links IVP statically. `PhyArch::LoadSurfaces` (`0x627fc80`) hands the
+`surf` chunk to IVP verbatim, as the compact surface it is. `BuildIVP_Real` (`0x6288970`) gives an
 object its **root part's** surface — which carries every fixed child's hulls, each tagged with that
 child's part id — and makes each `!fxd` part a physics object of its own, with its own surface.
 
-A ray query (`PhySys::FindRayCollisions`, `0x628a080` → `0x628d5e0`) uses the ledgetree's spheres to
+A ray query (`PhySys::FindRayCollisions`, `0x6289c20` → `0x628d1a0`) uses the ledgetree's spheres to
 cull and nothing else. Each **terminal** hull is tested exactly, as a segment against a convex
-polytope entered through a face the segment crosses from outside (`0x6349d70`), and `Skip` hulls are
+polytope entered through a face the segment crosses from outside (`0x6349fd0`), and `Skip` hulls are
 never tested. A segment starting inside a hull meets nothing of it, and a flat two-face hull is one
 double-sided triangle. A hull counts only where its id names an entry of the owning object's part
-list (`0x62863a0`) — the root, its fixed children, and equipment once connected — so a hull tagged
+list (`0x6285ec0`) — the root, its fixed children, and equipment once connected — so a hull tagged
 with a hardpoint's id, or with a part the model lacks, is passed over. Whether contact and projectile
 collision mask hulls the same way is not read.
 

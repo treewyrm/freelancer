@@ -19,8 +19,8 @@ A name list from `content.dll` is not evidence of a value, and none is guessed b
 apply to the *keys*, which are recovered from call sites in every binary — see
 [Property names](#property-names).
 
-File offsets are also RVAs in both DLLs. Image bases are `0x06260000` for `common.dll` and
-`0x06f90000` for `content.dll`.
+File offsets are also RVAs in both DLLs. Image bases are `0x6260000` for `common.dll` and
+`0x6ea0000` for `content.dll`.
 
 ## Object types
 
@@ -133,17 +133,17 @@ it.
 `common.dll` `.data:18cb80`. `sphere` 1, `ellipsoid` 2, `BOX` 3, `CYLINDER` 4, `RING` 5, `MESH` 6.
 The mixed casing in the table is another sign the compare folds case: the zone reader matches
 `shape` with `stricmp`, and an unknown name logs `*** WARNING: invalid ZoneShape` and stores 0
-(`common.dll` `0x6336250`). **`RING` is used** — eight times, written `ring`, every one the zone
+(`common.dll` `0x63362d0`). **`RING` is used** — eight times, written `ring`, every one the zone
 an `[Object] ring = zone, ini` builds a planet ring on. Its `size` is outer radius, inner radius and
 full height. `MESH` is never used.
 
-**What `size` means per shape**, from the zone's geometric slots (`common.dll` vtable `0x63a5064`).
+**What `size` means per shape**, from the zone's geometric slots (`common.dll` vtable `0x63a5094`).
 A `SPHERE` reads only its first value, the radius. An `ELLIPSOID` holds three radii along local X,
 Y and Z. A `BOX` holds full edge lengths. A `CYLINDER` is a radius and a full height about local Y.
 A `RING` is an outer radius, an inner radius and a full height, also about local Y. `rotate = x, y,
-z` in degrees goes through `EulerMatrix` (`0x63041a0`): Rz·Ry·Rx for column vectors, X applied
+z` in degrees goes through `EulerMatrix` (`0x6304230`): Rz·Ry·Rx for column vectors, X applied
 first, and a point is `R·local + pos`; objects use the same convention. **`MESH` is read and then
-rejected.** `mesh =` loads a model handle, but the bounding-radius slot (`0x6339080`) logs `PCI -
+rejected.** `mesh =` loads a model handle, but the bounding-radius slot (`0x6339100`) logs `PCI -
 zone type not supported!`, the containment slot answers false, and the segment test falls back to a
 sphere of radius 0.
 
@@ -152,10 +152,10 @@ belongs to other sections — asteroid and nebula exclusion shapes, lens-flare s
 is a model or effect nickname.
 
 Two more zone keys bear on the shapes. `edge_fraction` is clamped to [0, 1] and **defaults to 0**
-(`common.dll` `0x633789a`), so a zone without it has a hard edge. The inside fraction (slot 0,
-`0x633abb0`) is 0 outside, 1 deep inside and `(1 − s) / edge_fraction` across the rim, where `s` is
-a per-shape scaled distance that is 1 on the surface (`0x633a660`). **`sort` is read by nothing** —
-5,754 of the 5,769 zones set it, and neither the zone reader (`0x6337520`–`0x6337e09`) nor any other
+(`common.dll` `0x633791a`), so a zone without it has a hard edge. The inside fraction (slot 0,
+`0x633ac30`) is 0 outside, 1 deep inside and `(1 − s) / edge_fraction` across the rim, where `s` is
+a per-shape scaled distance that is 1 on the surface (`0x633a6e0`). **`sort` is read by nothing** —
+5,754 of the 5,769 zones set it, and neither the zone reader (`0x63375a0`–`0x6337e89`) nor any other
 binary takes it as a key.
 
 ## Zone property flags
@@ -166,7 +166,7 @@ install for any name below returns nothing, in either ASCII or UTF-16. These nam
 reading, not recovered from a binary — but two things in the binaries bear on them, and both agree.
 
 **The top five bits are set by the reader itself.** The zone reader (`common.dll`
-`0x6337520`–`0x6337e09`) ORs `property_flags` into a word that other keys also write: `damage > 0`
+`0x63375a0`–`0x6337e89`) ORs `property_flags` into a word that other keys also write: `damage > 0`
 sets `0x40000`, `drag_modifier > 1` sets `0x80000`, a non-zero `interference` sets `0x100000`, and
 `spacedust` and `music` set `0x200000` and `0x400000` — exactly `DAMAGING`, `DRAG_MOD`,
 `SCANNER_MOD`, `DUST` and `MUSIC`. They are derived, not authored, which is why retail almost never
@@ -177,7 +177,7 @@ writes them.
 `0x2000` → 4, `0x100` → 5, `0x200` → 6, `0x400` → 7, `0x800` → 8, and `0x30000` paints black. The
 six object bits and the two danger bits get patterns of their own, the nebula bit is the one pattern
 tinted — by `property_fog_color`, whose only consumer this is — and the two exclusion bits blank the
-zone out. `common.dll`'s nebula test (`0x6339030`) reads `flags & 0x18000`, the nebula and first
+zone out. `common.dll`'s nebula test (`0x63390b0`) reads `flags & 0x18000`, the nebula and first
 exclusion bits together. What the corpus adds is the extent — see [Corpus](#zone-property-flags-1).
 
 | Bit        | Name                     | Bit        | Name                     |
@@ -200,7 +200,7 @@ exclusion bits together. What the corpus adds is the extent — see [Corpus](#zo
 
 `visit` is another bitfield written as a number. **Systems, objects, zones and factions share one
 visit map**, keyed by the nickname's id (a faction by its reputation group's), held by the client
-(`Freelancer.exe` `0x673320`), merged by OR on the server (`server.dll` `0x6e3f2e0`) and saved as
+(`Freelancer.exe` `0x673320`), merged by OR on the server (`server.dll` `0x6d508a0`) and saved as
 `[Player] visit = id, flags`. The bits mean different things per kind.
 
 A `[system]`'s `visit` is read for two bits only, and nothing changes it after load: `0x01` puts the
@@ -210,7 +210,7 @@ bits are copied into the player's map and never tested.
 
 | Bit    | `[Object]`                                                                                                        | `[zone]`                                     |
 | ------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `0x01` | known: navmap icon, real name, its connection drawn; a sun or lane ring is forced to 1 (`common.dll` `0x62b7aec`) | drawn on the navmap                          |
+| `0x01` | known: navmap icon, real name, its connection drawn; a sun or lane ring is forced to 1 (`common.dll` `0x62b76fc`) | drawn on the navmap                          |
 | `0x02` | set by landing and by `knowledgemap.ini`, never read                                                              | —                                            |
 | `0x04` | a base: commodity prices known (`0x46f7b4`, `0x475100`)                                                           | mineable (`0x49c957`)                        |
 | `0x08` | a base: equipment dealer known; a lootable solar: looted, on the server only                                      | infocard pickable on the navmap (`0x4a1b50`) |
@@ -572,12 +572,12 @@ pipeline emitted that the shipped engine never looks at.
 | `fog_enabled`                | 59        | `[Fog]`                                    |
 
 `[EncounterParameters] filename` is the one exception: its value is read by position
-(`content.dll` `0x7064ae8`) although the name is never matched.
+(`content.dll` `0x6f74c18`) although the name is never matched.
 
 A `[zone]` carries both `faction_weight` (a weighted faction list) and `faction` (per-encounter
 weights). Only the second is read. Likewise the engine matches `difficulty` and not
 `difficulty_level` — though not in a `[zone]`: no zone reader in any binary takes `difficulty`, so its
-300 zone uses are unread as well (`content.dll`'s zone reader is `0x7097530`).
+300 zone uses are unread as well (`content.dll`'s zone reader is `0x6fa7980`).
 
 Eight of the 105 are shipped typos, each one edit away from a key that is read:
 `spacedust _maxparticles` (embedded space, ×5), `spacedust_masparticles` (×2),
@@ -613,8 +613,8 @@ the declared shape and the recorded type are known:
 | **Incompatible**                         | **4**     | 1%  |
 
 Only four positions resist, and two of them are one name read in two sections. `rank` and
-`location` are declared `int` by the save's `[Player]` reader (`server.dll` `0x6e3740a`,
-`0x6e373e2`), a level and a room id, while the strings recorded are `[NewsItem] rank`'s two
+`location` are declared `int` by the save's `[Player]` reader (`server.dll` `0x6d4781a`,
+`0x6d477f2`), a level and a room id, while the strings recorded are `[NewsItem] rank`'s two
 story-stage names and `[CharacterEncounter] Location`'s base and room, which `content.dll` reads
 through a register. `ambient[1]` and `permutation[0]` are declared string and written as integers;
 those two are recorded, not explained.

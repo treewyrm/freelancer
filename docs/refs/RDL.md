@@ -13,20 +13,20 @@ nothing in between interprets it.
 
 ## Where it lives
 
-Everything below is read out of `EXE/common.dll` (image base `0x06260000`, source file
+Everything below is read out of `EXE/common.dll` (image base `0x6260000`, source file
 `Common\RichDisplayList.cpp`), which exports the whole engine: the reader, a node class per
 instruction, the layout pass and a GDI renderer. The executable only calls into it. Discovery ships
 a `Common.dll` whose colour parser, font handling and merge are byte-identical at shifted addresses.
 
-- **`XMLReader::read_buffer`** (`0x632aad0`) hands the buffer to MSXML 3's SAX reader
-  (`SAXXMLReader`) as a UTF-16 string. `startElement` (`0x632aed0`) does all the work;
-  `endElement` (`0x632bc80`) matters only for `TEXT`; `characters` (`0x632bd10`) collects text.
+- **`XMLReader::read_buffer`** (`0x632ac30`) hands the buffer to MSXML 3's SAX reader
+  (`SAXXMLReader`) as a UTF-16 string. `startElement` (`0x632b020`) does all the work;
+  `endElement` (`0x632bdd0`) matters only for `TEXT`; `characters` (`0x632be60`) collects text.
   There is no error handler: a malformed card makes `read_buffer` return false, keeping whatever
   nodes it had added before the error.
-- **`LayoutRichText`** (`0x63264c0`) word-wraps the list into lines and decides alignment.
-- **`DeviceTRC::execute_text`** (`0x63280d0`) draws a run with GDI — a `0x0A0A0A` drop shadow, then
+- **`LayoutRichText`** (`0x6326600`) word-wraps the list into lines and decides alignment.
+- **`DeviceTRC::execute_text`** (`0x6328240`) draws a run with GDI — a `0x0A0A0A` drop shadow, then
   the text.
-- **`XMLWriter::write_buffer`** (`0x632bf60`) is a stub that returns false. The engine reads this
+- **`XMLWriter::write_buffer`** (`0x632c0b0`) is a stub that returns false. The engine reads this
   markup and never writes it.
 
 ## The document
@@ -102,7 +102,7 @@ elements; each is still a node, just a zero-width one.
 
 ## `TRA` merges, and unmasked bits keep their current value
 
-`TRANode::Execute` (`0x6328540`), exactly:
+`TRANode::Execute` (`0x63286c0`), exactly:
 
 ```
 next = (current & ~mask) | (mask & ((data & ~def) | (defaults & def)))
@@ -190,13 +190,13 @@ is applied in document order to the same three words, `data`, `mask` and `def`, 
 `true`, `false`, a font and a colour set the bits in `mask` and `data` and leave `def` alone — an
 earlier `def` on the same element that covers them still wins.
 
-**`font`** stores *n* − 1 (`0x632b30b`), so `font="0"` wraps to index 31.
+**`font`** stores *n* − 1 (`0x632b45b`), so `font="0"` wraps to index 31.
 
 **`color`** takes one of four shapes:
 
 - **`#RRGGBB`** — exactly six digits after the `#`; any other length warns "Invalid color name in
   RDLX file. Assuming white." and gives white. `#RGB` is not supported. Each byte is read with its
-  two digits **swapped** (`0x632b15b`): `#RRGGBB` means red = second digit × 16 + first, and so on,
+  two digits **swapped** (`0x632b2ab`): `#RRGGBB` means red = second digit × 16 + first, and so on,
   so `#804020` is `#084002` and `#00bf00` is `#00fb00`. A non-hex character reads as 0.
 - **A name**, from the table below — the game's UI palette, not CSS colours.
 - **A number**, when the value starts with a digit: *n* − 1, as the raw `0xBBGGRR` field. `color="1"`
@@ -214,7 +214,7 @@ earlier `def` on the same element that covers them still wins.
 | `yellow`  | `#F5EA52` | `STYLE_LOCTABLE_SELECT`, `STYLE_SMALL_HEADER_ACTIVE` |
 | `white`   | `#FFFFFF` | `STYLE_CONSOLE`                                      |
 
-Matched in that order (names at `0x63ec9ac`, values at `0x63ec98c`), so `g` is `gray`. There is no
+Matched in that order (names at `0x63ed9ac`, values at `0x63ed98c`), so `g` is `gray`. There is no
 `black`; an unknown name warns and gives white.
 
 Retail never uses the named form; Discovery does. A writer should prefer the packed form; a reader
@@ -222,7 +222,7 @@ must take both.
 
 ## `PUSH` and `POP` set the defaults
 
-`PUSH` and `POP` are one class, `AttribStackNode` (`0x6329380`), with an operation code:
+`PUSH` and `POP` are one class, `AttribStackNode` (`0x63294e0`), with an operation code:
 
 | Code | Element | Does                                                                      |
 | ---- | ------- | ------------------------------------------------------------------------- |
@@ -262,18 +262,18 @@ Two consequences:
 <PARA/>
 ```
 
-`loc` is decided by its first character alone (`0x632ba05`): `c` or `C` is centre, `r` or `R` is
+`loc` is decided by its first character alone (`0x632bb55`): `c` or `C` is centre, `r` or `R` is
 right, and anything else — including `justify` — is left. Retail writes `left` and `center`;
 Discovery adds `right`.
 
 ## `PARA`
 
 Ends the line being built, which layout then emits. It measures as the current font's cell height
-(`0x6329710`), so a `PARA` with no text before it still produces a blank line of that height.
+(`0x6329880`), so a `PARA` with no text before it still produces a blank line of that height.
 
 ## `POS`
 
-Moves the cursor (`0x6329610`). `h` and `v` are whole numbers — decimal only, with no `0x` form —
+Moves the cursor (`0x6329780`). `h` and `v` are whole numbers — decimal only, with no `0x` form —
 stored as floats. `relH="true"` and `relV="true"` make each one an offset from the current position
 rather than an absolute position.
 
@@ -299,7 +299,7 @@ unprotected build (see [ENGINE.md](ENGINE.md#the-executable-is-safedisc-wrapped)
 list, spliced in during layout like a style), `TextPtrNode` (a run over borrowed text) and `NullNode`,
 plus `AttribStackNode`'s code 2. The executable constructs the first four directly.
 
-There is also a binary encoding of the same list. `BinaryRDLReader::read_buffer` (`0x632a3f0`) reads
+There is also a binary encoding of the same list. `BinaryRDLReader::read_buffer` (`0x632a560`) reads
 records headed by a `u32` type and a `u32` length:
 
 | Type | Node            | Payload                               |

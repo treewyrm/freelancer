@@ -194,13 +194,13 @@ chooses nothing: the caller passes one level index per part on every update (`ID
 The caller is `Freelancer.exe`, and the distance a fraction stands for is the `[DetailSwitchTable]`
 of the part's `bodyparts.ini` group ([SECTIONS.md](../refs/SECTIONS.md#detailswitchtable)):
 `get_switch_distance(fraction × 100)` (`0x443dac`), interpolated linearly between the table's
-`switch = percent, distance` rows and clamped at both ends (`common.dll` `0x62fec00`). Every frame
+`switch = percent, distance` rows and clamped at both ends (`common.dll` `0x62fecb0`). Every frame
 the camera's distance is scaled by `adjust_distance` — `tan(fov) / tan(fovx ÷ 2)` against the
-table's `fovx`, 40 by default (`common.dll` `0x62fecb0`, called at `0x445072`) — and **each part
+table's `fovx`, 40 by default (`common.dll` `0x62fed60`, called at `0x445072`) — and **each part
 independently** takes the first level whose distance reaches it, or none past
 `get_switch_distance(0)`, the table's far cutoff, written over the last level's own distance
 (`0x443dac`, `0x443de1`–`0x443df1`; `0x444f90`–`0x445229`). When `low_character_lod` is on —
-`DATA/SCRIPTS/rtcslider.ini` sets it below a slider value of 0.17 (`common.dll` `0x627a920`) — a
+`DATA/SCRIPTS/rtcslider.ini` sets it below a slider value of 0.17 (`common.dll` `0x627a5c0`) — a
 part farther than its table's 100% distance takes the next level down, and at the last level the
 body stays there while a head or hand is not drawn (`0x4450b5`–`0x4450fe`). The comm window pins
 every part to level 0 (`0x4cc809`).

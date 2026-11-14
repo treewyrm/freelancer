@@ -141,8 +141,8 @@ there is no padding, and a value is 5 bytes, so nothing in the format is aligned
 | String  | `0x3` | uint32 offset into the dictionary block                        |
 
 The 5-byte stride is unconditional. The game addresses the *n*-th value of a property as `base + n*5`
-before it has looked at any type byte — `get_value_bool` @ `0x6310640` computes
-`leal (%edi,%edi,4)`, and `read_value` @ `0x6310279` skips a whole property with `count*5` without
+before it has looked at any type byte — `get_value_bool` @ `0x63105b0` computes
+`leal (%edi,%edi,4)`, and `read_value` @ `0x63101e9` skips a whole property with `count*5` without
 inspecting types. A boolean is 4 payload bytes of which one is meaningful, not a short record. A
 writer emitting a 1-byte boolean desynchronizes the game's cursor for the rest of the file.
 

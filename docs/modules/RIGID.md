@@ -139,7 +139,7 @@ when `Sides > 6`, from the seventh material, and materials beyond the seventh ar
 `Radius` is the only size the game draws: the instance copies it (`0x6c2b230`) and `SetRadius`
 (`0x6c2c320`) is never called, so `[Solar] solar_radius` never reaches the mesh. Physics is the other
 way round: a `.sph` solar collides as a ball of `solar_radius`, not of `Radius` (`common.dll`
-`CSolar::init_physics` `0x62b7b70`, `BuildIVP_Sphere` `0x62897d0`). A missing `Sides` reads as 0 and
+`CSolar::init_physics` `0x62b7780`, `BuildIVP_Sphere` `0x6289370`). A missing `Sides` reads as 0 and
 draws nothing (`0x6c2ab92`).
 
 **The level is chosen every frame** (`0x6c2b490`), with no hysteresis. `x = pixels · d / f` is the
