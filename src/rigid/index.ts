@@ -9,6 +9,15 @@ export {
 } from './rigid.js'
 export { type Sphere, isSphere, readSphere, writeSphere } from './sphere.js'
 export {
+  type TriMesh,
+  type TriMeshColors,
+  type TriMeshGeometry,
+  type TriMeshNormals,
+  type UVAnimation,
+  readTriMesh,
+  writeTriMesh,
+} from './trimesh.js'
+export {
   type MaterialAnim,
   type MaterialAnimLibrary,
   type MaterialSegment,

@@ -1,6 +1,11 @@
 import Directory from '#/utf/directory.js'
 import File from '#/utf/file.js'
-import { readFloat32Array, readUint16Array, writeFloat32Array, writeUint16Array } from './arrays.js'
+import {
+  readFloat32Array,
+  readUint16Array,
+  writeFloat32Array,
+  writeUint16Array,
+} from '#/utf/arrays.js'
 
 /**
  * An edge of a face group, with the angle between the two faces meeting along it.

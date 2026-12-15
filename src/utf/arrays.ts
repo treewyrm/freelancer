@@ -2,7 +2,7 @@ import File from '#/utf/file.js'
 import BufferView from '#/utility/bufferview.js'
 
 /**
- * Bulk numeric files in a deformable model carry no header: the element type comes from the file
+ * Bulk numeric files of an indexed mesh, deformable or rigid, carry no header: the element type comes from the file
  * name alone and the count from the byte length. Reading and writing go element by element rather
  * than casting the payload, because a `File` sits at whatever offset the data block put it at and
  * because UTF is little-endian regardless of what the host is.
@@ -42,6 +42,13 @@ export function readUint32Array(file: File): Uint32Array {
 }
 
 /**
+ * Reads an `int32` array, for the lists that use -1 as a sentinel. Element count comes from the
+ * byte length.
+ * @throws RangeError when the payload is not a whole number of elements.
+ */
+export const readInt32Array = (file: File): Int32Array => new Int32Array(readUint32Array(file))
+
+/**
  * Reads a `float32` array. Element count comes from the byte length.
  * @throws RangeError when the payload is not a whole number of elements.
  */
@@ -63,7 +70,7 @@ export function writeUint16Array(name: string, values: ArrayLike<number>): File 
   return new File(name, view.rewind())
 }
 
-/** Writes a `uint32` array into a file. The name is the only thing that records the element type. */
+/** Writes a `uint32` array, or an `int32` one, whose bits are the same. The name is the only thing that records the type. */
 export function writeUint32Array(name: string, values: ArrayLike<number>): File {
   const view = BufferView.allocate(values.length * Uint32Array.BYTES_PER_ELEMENT)
 

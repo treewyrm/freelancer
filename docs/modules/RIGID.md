@@ -17,14 +17,14 @@ Compound model (.cmp)
     ├─ Part_<name>   ── Object name, Index, File name
     └─ Cons          ── Fix / Rev / Pris / Cyl / Sphere / Loose constraint files
   <File name> (one fragment directory per part, sibling of Cmpnd)
-    ├─ MultiLevel | VMeshPart
+    ├─ MultiLevel | VMeshPart | Mesh
     └─ Hardpoints
          ├─ Fixed/<name>    ── Position, Orientation
          └─ Revolute/<name> ── Position, Orientation, Axis, Min, Max
 
 Single-part model (.3db)
   <root> (UTF directory)
-    ├─ MultiLevel | VMeshPart
+    ├─ MultiLevel | VMeshPart | Mesh
     └─ Hardpoints
 
 Sphere model (.sph)
@@ -43,7 +43,7 @@ are.
 ## Parts
 
 ```ts
-type MeshSource = MultiLevel | VMeshPart  // one reference, or a switch over several
+type MeshSource = MultiLevel | VMeshPart | TriMesh // a reference, a switch over several, or a mesh
 
 interface Rigid {
   type: 'rigid'
@@ -59,6 +59,41 @@ type RigidModel = CompoundNode<RigidPart> | RigidPart
 `readRigidModel` dispatches on `isCompound`. Within a compound, a part directory is dispatched
 by what it holds: a `Camera` directory makes it a camera, a `Sphere` directory a sphere, otherwise
 geometry plus hardpoints plus any `VMeshWire`.
+
+### TriMesh
+
+A part can hold its mesh itself, under `Mesh`, instead of referencing a mesh library. `rendcomp.dll`
+has a loader for each kind and `EXE/dacom.ini` lists them in order — `VMesh`, `TriMesh`,
+`SphereMesh` — with the first to accept the part drawing it. Retail ships one such file,
+[`FX/MISC/tlrtube.3db`](#fxmisctlrtube3db-is-not-an-openflame-leftover).
+
+```
+Mesh
+  ├─ Face_groups
+  │    ├─ Count (int32)
+  │    └─ Group<n> ── Material_name, Tristrip_indices | Face_indices, Edge_indices, Edge_angles
+  └─ Geometry
+       ├─ Point_indices,         Points          (float32 × 3)
+       ├─ Vertex_normal_indices, Vertex_normals  (float32 × 3)
+       ├─ UV0_indices, UV0   and   UV1_indices, UV1  (float32 × 2)
+       ├─ Color0_indices,        Color0          (uint32, 0xAARRGGBB)
+       └─ UV0_anim_lookup, UV0_frame_count, UV0_anim, UV0_fps, UV0_interpolate
+```
+
+- **A vertex is a corner.** Every `*_indices` list is `uint32` and has one entry per corner, so entry
+  `i` of all of them together makes vertex `i`. Each pool has its own length. The game indexes the
+  pools without a check, so a pool without its list is an error here.
+- **Face groups are the deformable ones** ([DEFORMABLE.md](DEFORMABLE.md)), read by the same
+  `readFaceGroup`. Their `uint16` indices select corners; edges index `Points`. A strip wins when a
+  group has both index forms.
+- **UV animation** replaces coordinates of the `UV0` pool. A frame is one U, V pair per entry of
+  `UV0_anim_lookup`, an `int32` naming the coordinate to replace, or -1 for none.
+  - The clock wraps at `(frames − 1) / fps`, and the frame is `clock × fps` modulo `frames − 1`
+    (`0x6c293a0`). The last frame is only interpolated towards.
+  - **One frame crashes the game**: the modulo divides by zero (`0x6c29402`).
+  - With `UV0_interpolate` zero, coordinates jump at each frame instead of blending.
+
+The loader is `rendcomp.dll` `0x6c23fd0`.
 
 ### Cameras
 
@@ -238,7 +273,10 @@ a renderer needs is covered, `MaterialAnim` included. Material and texture libra
 | `Mass properties`     | 5                        | `Mass` float32, `Center of mass` Vector3, `Inertia tensor` Matrix3 — real values, not placeholders                                                                                                  |
 | `Rigid body`          | 4                        | Wrapper around `Mass properties` and `Extent tree`                                                                                                                                                  |
 | `openFLAME 3D N-mesh` | 4                        | Conquest: Frontier Wars leftovers, neither supported nor used by Freelancer — see [RETAIL.md](../refs/RETAIL.md#openflame-leftovers)                                                                |
-| `Mesh`                | 1                        | `FX/MISC/tlrtube.3db` only. Freelancer's own, not openFLAME — see [Notes](#fxmisctlrtube3db-is-not-an-openflame-leftover)                                                                           |
+
+A `MultiLevel` level holding a `Mesh` is not read either. The game offers each level to the same
+loaders as a whole part, so one would load, but no retail file has one and `readMultiLevel` stops at
+the first level without a `VMeshPart`.
 
 `Extent tree`, `Mass properties` and `Rigid body` look like editor state the exporter failed to
 strip; the game takes collision from `.sur` and mass from INI files.
@@ -253,10 +291,10 @@ read and neither is derived. Counterexamples in [Corpus](#material-animation).
 
 ### `FX/MISC/tlrtube.3db` is not an openFLAME leftover
 
-Its vocabulary is Freelancer's. The root `Mesh` tree is the deformable one —
+Its vocabulary is Freelancer's. The root `Mesh` tree is a [TriMesh](#trimesh), close to the deformable one —
 `Face_groups/Group0/{Material_name, Face_indices, Edge_indices, Edge_angles}` over
 `Geometry/{Point_indices, Points, Vertex_normals, UV0_indices, UV0}` — with no bone files and
-`Face_indices` in place of `Tristrip_indices`, a form `readFaceGroup` already supports. No openFLAME
+`Face_indices` in place of `Tristrip_indices`. No openFLAME
 marker name appears in it, and its material and texture libraries are ordinary ones.
 
 `EXE/dacom.ini` carries a hand-written `[MaterialMap]` rule, `name = ^tlr_energy$ = NebulaTwo`, and
@@ -274,8 +312,8 @@ stem under `FX/MISC`. `TLRtube` is one. The three `beryl_asteroid*` of `intro_vo
 match `[Asteroid]` nicknames in `SOLAR/asteroidarch.ini`, and no such `.3db` exists. No `[Effect]`
 entry names the `gf_TLR_tube` `[VisEffect]` either.
 
-It stays unread because no build of the game loads it, so there is no in-game behaviour to validate a
-reader against.
+That is why the game never loads this file. The format has a loader of its own, though, so any
+archetype that names the file should draw it; see [TODO](#todo).
 
 ## API
 
@@ -298,15 +336,22 @@ reader against.
 | `readMaterialAnimLibrary`  | function  | Reads the material animation library from a file root directory.                   |
 | `readRigidModel`           | function  | `(directory: Directory): RigidModel`                                               |
 | `readSphere`               | function  | `(parent: Directory): Sphere`                                                      |
+| `readTriMesh`              | function  | Reads the `Mesh` of a part fragment, or `undefined` when it has none.              |
 | `Rigid`                    | interface | `{ type: 'rigid', hardpoints, part?: MeshSource, wireframe?: VMeshWire }`.         |
 | `RigidModel`               | type      | `CompoundNode<RigidPart> \| RigidPart` — a compound tree, or a lone part.          |
 | `RigidPart`                | type      | `Rigid \| Camera \| Sphere`.                                                       |
 | `Sphere`                   | interface | Procedural sphere model, used by `.sph` planet and star files.                     |
+| `TriMesh`                  | interface | A mesh held in the part itself: `groups` and `geometry`.                           |
+| `TriMeshColors`            | interface | Vertex colours and their index list.                                               |
+| `TriMeshGeometry`          | interface | Points, with optional normals, two UV sets, colours and a UV animation.            |
+| `TriMeshNormals`           | interface | Normals and their index list.                                                      |
+| `UVAnimation`              | interface | Replaces UV0 coordinates frame by frame.                                           |
 | `writeCamera`              | function  | `(camera: Camera): Directory`                                                      |
 | `writeMaterialAnim`        | function  | Writes a material animation into a directory named after the material.             |
 | `writeMaterialAnimLibrary` | function  | Writes a material animation library into a `MaterialAnim` directory.               |
 | `writeRigidModel`          | function  | `(model: RigidModel): Directory`                                                   |
 | `writeSphere`              | function  | `(sphere: Sphere): Directory`                                                      |
+| `writeTriMesh`             | function  | `(mesh: TriMesh): Directory`                                                       |
 
 ## Corpus
 
@@ -316,10 +361,15 @@ reader against.
 | Distinct node paths across them | 550 |
 | Cameras | 17, all 4:3 |
 | `MaterialAnim` entries | 82 |
+| Parts holding a `Mesh` | 1 |
 
 **Cameras.** All 17 come out at 4:3 when `Fovx`/`Fovy` are read as half-angles. The common cockpit
 value is `0.6457718` × `0.5144120`, a 74° × 59° field of view. They appear only in the 16 cockpit
 models and in `BASES/LIBERTY/li_01_manhattan_cityscape_nosigns.cmp`.
+
+**TriMesh.** `tlrtube.3db` has one list group of 72 triangles over 57 corners, 48 points, 17 normals,
+57 UV0 coordinates and 3 colours, and no UV1. Its UV animation replaces all 57 coordinates over 151
+frames at 30 fps, interpolated. The `Mesh` tree writes back byte for byte.
 
 **Spheres.** `Sides` always agrees with the number of `M` files present: 7 for planets with an
 atmosphere, 6 for `planet_neutron_800.sph`, 1 for `sun.sph`. Material names are NUL-terminated
@@ -362,10 +412,9 @@ entries span a one-keyframe rock material and the 340-keyframe fountain alike, a
 
 ## TODO
 
-### `FX/MISC/tlrtube.3db`'s animated UV set
+### Does `FX/MISC/tlrtube.3db` draw in game?
 
-`UV0_anim`, `UV0_anim_lookup`, `UV0_frame_count`, `UV0_fps` and `UV0_interpolate` occur in no other
-retail asset, and the layout is plain enough to guess at. It stays unread because no build of the
-game loads it: `FxMeshAppearance`'s mesh factory never reads the name it is handed
-(`Freelancer.exe` `0x4f6810`). **Blocked rather than pending**: the crash is understood, and an
-experiment needs a game patched to pass `MeshApp_MeshName` through before there is anything to see.
+The loader and the UV playback are read from `rendcomp.dll`, and the file fits both exactly, but
+nothing retail puts a [TriMesh](#trimesh) on screen. *Experiment*: name the file as the
+`DA_archetype` of a solar archetype and fly to it. It should draw with its texture coordinates
+moving, on a loop of 5 seconds.

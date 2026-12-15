@@ -18,7 +18,7 @@ rules all live there rather than here.
 
 ## Entry points
 
-**566 exports across 23 entry points.** Each doc's `## API` section is resolved from `src/` with
+**573 exports across 23 entry points.** Each doc's `## API` section is resolved from `src/` with
 the TypeScript checker and checked by `src/api.test.ts` — a drifted table fails the suite, not just
 a reader.
 
@@ -32,7 +32,7 @@ a reader.
 | `./animation`     | 47      | [ANIMATION.md](docs/modules/ANIMATION.md)    |
 | `./vmesh`         | 32      | [VMESH.md](docs/modules/VMESH.md)            |
 | `./compound`      | 26      | [COMPOUND.md](docs/modules/COMPOUND.md)      |
-| `./rigid`         | 24      | [RIGID.md](docs/modules/RIGID.md)            |
+| `./rigid`         | 31      | [RIGID.md](docs/modules/RIGID.md)            |
 | `./surface`       | 32      | [SURFACE.md](docs/modules/SURFACE.md)        |
 | `./texture`       | 41      | [TEXTURE.md](docs/modules/TEXTURE.md)        |
 | `./material`      | 25      | [MATERIAL.md](docs/modules/MATERIAL.md)      |

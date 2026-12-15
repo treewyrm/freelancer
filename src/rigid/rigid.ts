@@ -6,9 +6,13 @@ import { isCamera, readCamera, writeCamera, type Camera } from './camera.js'
 import { isCompound, type CompoundNode, readCompound, writeCompound } from '#/compound/model.js'
 import { readHardpoints, writeHardpoints, type Hardpoint } from '#/compound/hardpoint.js'
 import { isSphere, readSphere, writeSphere, type Sphere } from './sphere.js'
+import { readTriMesh, writeTriMesh, type TriMesh } from './trimesh.js'
 
-/** What a rigid part hangs its geometry off: one reference, or a switch over several. */
-export type MeshSource = MultiLevel | VMeshPart
+/**
+ * What a rigid part hangs its geometry off: one reference, a switch over several, or a mesh held in
+ * the part itself.
+ */
+export type MeshSource = MultiLevel | VMeshPart | TriMesh
 
 /**
  * A geometry part: what it draws, where things attach to it, and its wireframe overlay.
@@ -36,8 +40,8 @@ export type RigidModel = CompoundNode<RigidPart> | RigidPart
  * Reads a geometry part: its hardpoints, its mesh source and its wireframe overlay.
  *
  * A part need not have geometry — `part` is absent for the group nodes a hierarchy hangs children
- * off — so nothing here throws on an empty fragment. Detail levels win over a bare reference where
- * both somehow appear.
+ * off — so nothing here throws on an empty fragment. Where several sources somehow appear, the
+ * order is the game's: detail levels, then a reference, then a mesh of the part's own.
  *
  * A piece the fragment does not carry leaves its key off the record rather than setting it to
  * undefined, so the keys a part has are exactly the pieces it was stored with.
@@ -45,7 +49,7 @@ export type RigidModel = CompoundNode<RigidPart> | RigidPart
 function readRigid(parent: Directory): Rigid {
   const rigid: Rigid = { type: 'rigid', hardpoints: readHardpoints(parent) }
 
-  const part = readMultiLevel(parent) ?? readVMeshPart(parent)
+  const part = readMultiLevel(parent) ?? readVMeshPart(parent) ?? readTriMesh(parent)
   const wire = readVMeshWire(parent)
 
   if (part) rigid.part = part
@@ -70,6 +74,9 @@ function writeRigid(rigid: Rigid): Directory {
       break
     case 'multilevel':
       directory.children.push(writeMultiLevel(part))
+      break
+    case 'trimesh':
+      directory.children.push(writeTriMesh(part))
       break
   }
 

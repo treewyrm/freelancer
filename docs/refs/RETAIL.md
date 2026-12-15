@@ -270,8 +270,9 @@ name the symbolic ones. See [THN.md](../modules/THN.md#both-export-forms-are-in-
 
 Five retail files carry trees from openFLAME, the engine behind Digital Anvil's earlier
 *Conquest: Frontier Wars*. They share the UTF container with Freelancer and nothing else: the game
-cannot load them, no `.ini` names them, and no module interprets their content. **Find them, skip
-them, do not implement them.**
+cannot load them and no module interprets their content. `EQUIPMENT/prop_equip.ini` does name the
+four `.3db` files, as the `rtcprop_hardware_no_*` props, but nothing else mentions those nicknames.
+**Find them, skip them, do not implement them.**
 
 | File                                               | Root nodes                          | Content                                                                                       |
 | -------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -312,11 +313,11 @@ place the two engines genuinely overlap.
 
 Its vocabulary is Freelancer's own and it carries no openFLAME marker. It is residue of
 `FxMeshAppearance`, an unfinished Freelancer feature that crashes the game when a particle spawns
-for that appearance, and stays unread because there is no working in-game behaviour to validate a
-reader against. The crash is now traced: `Freelancer.exe`'s mesh factory builds the path
-`fx\misc\%s.3db` but formats it from an empty string rather than `MeshApp_MeshName`, the load fails,
-and `alchemy.dll` calls into the mesh it never got. So the path pattern says this file is exactly
-what `MeshName` `TLRtube` was meant to load. Full argument in
+for that appearance. Its mesh is a [TriMesh](../modules/RIGID.md#trimesh), which `./rigid` reads.
+The crash is now traced: `Freelancer.exe`'s mesh factory builds the path `fx\misc\%s.3db` but
+formats it from an empty string rather than `MeshApp_MeshName`, the load fails, and `alchemy.dll`
+calls into the mesh it never got. So the path pattern says this file is exactly what `MeshName`
+`TLRtube` was meant to load. Full argument in
 [RIGID.md](../modules/RIGID.md#fxmisctlrtube3db-is-not-an-openflame-leftover).
 
 ## TODO — what is pending in the game
@@ -346,16 +347,14 @@ wrong, and the open question is which is right.
 | What object-type values 0–3 and `HpAttachmentType` 0–3 are                                                                        | [ENGINE.md](ENGINE.md#todo)                                          | Both enums start at 4; no string reaches the low values                                                   |
 | Whether `MOON`, `BLACKHOLE` and `ASTEROID` do anything as a `[Solar] type`                                                        | [ENGINE.md](ENGINE.md#todo)                                          | Named, never set; `MOON` only withholds effect lights (`0x539b6c`)                                        |
 | Which of `attack_subtarget_order` and `attack_preference` takes which values                                                      | [ENGINE.md](ENGINE.md#todo)                                          | `content.dll` has no table; emission order puts one run beside both                                       |
+| Whether a `TriMesh` draws in game                                                                                                 | [RIGID.md](../modules/RIGID.md#todo)                                 | Name `FX/MISC/tlrtube.3db` as a solar's `DA_archetype` and fly to it                                      |
 | Whether the 105 unread keys are really inert                                                                                      | [ENGINE.md](ENGINE.md#todo)                                          | Change `faction_weight` in a zone and watch population; 5,611 uses ride on it                             |
 | What matches the 651 keys that have literals but no `is_value` call site                                                          | [ENGINE.md](ENGINE.md#todo)                                          | Partly answered — `[LightSource]` is `get_name_ptr` plus `stricmp`; a reading problem, not an in-game one |
 
-Two that look like they belong here do not. Cylinder joint animation is **impossible**, not
+One that looks like it belongs here does not. Cylinder joint animation is **impossible**, not
 unimplemented — a cylinder needs 2 floats, no combination of the channel type bits comes to 2, and
 `engbase.dll` has no player for two
-([ANIMATION.md](../modules/ANIMATION.md#why-cylinder-joints-cannot-be-animated)). `FX/MISC/tlrtube.3db`'s
-animated UV set is **blocked**, not pending — no build of the game loads it, because
-`FxMeshAppearance`'s mesh factory never reads the name it is handed, so validating a reader needs a
-game patched to pass the name through ([RIGID.md](../modules/RIGID.md#todo)).
+([ANIMATION.md](../modules/ANIMATION.md#why-cylinder-joints-cannot-be-animated)).
 
 Three animation questions are **closed** by reading `engbase.dll`: whether the engine decodes an
 event channel (its codec does, but the loader skips every `Event map`), whether it clamps a joint to
