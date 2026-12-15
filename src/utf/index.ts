@@ -1,6 +1,6 @@
 /**
  * **UTF** (Universal Tree Format), the binary container most of Freelancer's assets ship in: a
- * fixed header, a block of 44-byte tree entries linked by sibling and child offsets, a block of
+ * fixed header, a block of tree entries linked by sibling and child offsets, a block of
  * deduplicated NUL-terminated names, and a block of payloads.
  *
  * `Directory` and `File` are the interim layer, and they are public on purpose — an editor builds
@@ -15,3 +15,4 @@
  */
 export { default as Directory, isUTF } from './directory.js'
 export { default as File } from './file.js'
+export type { DirectoryWriteOptions } from './types.js'

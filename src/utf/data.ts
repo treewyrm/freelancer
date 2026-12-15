@@ -17,8 +17,20 @@ export const FILE_ATTRIBUTE = 0x80
 /** Entry attribute marking a directory. */
 export const DIRECTORY_ATTRIBUTE = 0x10
 
-/** Entry byte length. Freelancer crashes on any other. */
+/** Entry byte length, the form every retail file is in. */
 export const ENTRY_BYTE_LENGTH = 0x2c
+
+/**
+ * Entry byte length of the compact form. `readfile.dll` takes this or {@link ENTRY_BYTE_LENGTH} and
+ * rejects any other (`0x6b71298`).
+ */
+export const COMPACT_ENTRY_BYTE_LENGTH = 0xc
+
+/** Bit of a compact entry's first field marking a directory; the rest is the name offset. */
+export const COMPACT_DIRECTORY_FLAG = 0x80000000
+
+/** Bytes a compact name sits past its offset. The game skips them without reading (`0x6b72225`). */
+export const COMPACT_NAME_SKIP = 4
 
 /** Signature and version, ahead of the header proper. */
 export const VERSION_BYTE_LENGTH = 0x8

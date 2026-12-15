@@ -5,6 +5,9 @@ import { getResource, getResourceId, type Hashable, setResource } from '#/hash.j
 import { fromDOSTimestamp, fromFileTime, toDOSTimestamp, toFileTime } from '#/utility/timestamp.js'
 import { toHex } from '#/utility/string.js'
 import {
+  COMPACT_DIRECTORY_FLAG,
+  COMPACT_ENTRY_BYTE_LENGTH,
+  COMPACT_NAME_SKIP,
   DIRECTORY_ATTRIBUTE,
   ENTRY_BYTE_LENGTH,
   FILE_ATTRIBUTE,
@@ -13,7 +16,7 @@ import {
   VERSION,
   VERSION_BYTE_LENGTH,
 } from './data.js'
-import { type Entry } from './types.js'
+import { type Entry, type DirectoryWriteOptions } from './types.js'
 
 /** One pending entry in the breadth-first read, and the directory it belongs under. */
 interface ReadQueueItem {
@@ -41,6 +44,67 @@ interface WriteQueueItem {
   /** Previous entry (in subsequent children). */
   previous?: Partial<Entry>
 }
+
+/** The tree, names and payloads of a file being written, in either entry form. */
+interface Layout {
+  entrySize: number
+  tree: ArrayBufferView[]
+  names: ArrayBufferView[]
+  files: File[]
+}
+
+/**
+ * Lays a tree out in 12-byte entries. A directory's children are one contiguous run, given by the
+ * offset of the first and their count, so there are no sibling links to backfill.
+ */
+function layoutCompact(root: Directory): Layout {
+  const names = new Dictionary()
+  const files: File[] = []
+  const nodes: (Directory | File)[] = [root]
+  const targets = new Set<Directory | File>()
+  const fields: number[] = []
+
+  let dataSize = 0
+
+  // Appending while walking is what puts each directory's children side by side.
+  for (const node of nodes) {
+    if (targets.has(node)) throw new Error(`Tree recursion detected on entry: ${node.name}`)
+    targets.add(node)
+
+    const nameOffset = names.push(node.name)
+
+    if (node instanceof File) {
+      if (!(node.buffer instanceof ArrayBuffer))
+        throw new TypeError(`Invalid buffer type in file ${node.name}`)
+
+      fields.push(nameOffset, dataSize, node.byteLength)
+      files.push(node)
+      dataSize += node.byteLength
+    } else {
+      const children = node.children.filter(({ name }) => name.length > 0)
+
+      // An empty directory has to point at the root, which is how the game's listing finds its end.
+      const firstOffset = children.length ? nodes.length * COMPACT_ENTRY_BYTE_LENGTH : 0
+
+      fields.push(nameOffset + COMPACT_DIRECTORY_FLAG, firstOffset, children.length)
+      for (const child of children) nodes.push(child)
+    }
+  }
+
+  const tree = BufferView.allocate(fields.length * Uint32Array.BYTES_PER_ELEMENT)
+  for (const field of fields) tree.writeUint32(field)
+
+  return {
+    entrySize: COMPACT_ENTRY_BYTE_LENGTH,
+    tree: [tree],
+    // The skipped bytes may overlap the name before, so one pad ahead of the block serves them all.
+    names: [new Uint8Array(COMPACT_NAME_SKIP), names],
+    files,
+  }
+}
+
+const sizeOf = (views: ArrayBufferView[]): number =>
+  views.reduce((size, { byteLength }) => size + byteLength, 0)
 
 /**
  * Whether a buffer starts with the UTF signature and version. Check this, never the file extension.
@@ -184,7 +248,7 @@ export default class Directory {
   }
 
   /**
-   * Reads directory hierarchy from Uint8Array.
+   * Reads directory hierarchy from Uint8Array, in either entry form. Which one it was is not kept.
    * @param buffer Input buffer
    * @returns Root directory
    */
@@ -212,7 +276,7 @@ export default class Directory {
     const unusedSize = view.readUint32()
     const filetime = fromFileTime(view.readBigUint64())
 
-    if (entrySize !== ENTRY_BYTE_LENGTH)
+    if (entrySize !== ENTRY_BYTE_LENGTH && entrySize !== COMPACT_ENTRY_BYTE_LENGTH)
       throw new RangeError(`Invalid entry byte length: ${entrySize}`)
     if (treeOffset > view.byteLength)
       throw new RangeError(`Tree offset is out of bounds: ${treeOffset}`)
@@ -222,6 +286,55 @@ export default class Directory {
       throw new RangeError(`Data offset is out of bounds: ${dataOffset}`)
 
     const names = view.slice(namesOffset, namesOffset + namesSizeUsed)
+
+    /** Copies a file payload out of the data block. */
+    const readData = (name: string, offset: number, byteLength: number): Uint8Array => {
+      const start = dataOffset + offset
+      const end = start + byteLength
+
+      // Sliced from the backing buffer, so a view over part of one would otherwise read past its end.
+      if (end > view.byteLength)
+        throw new RangeError(
+          `Data of ${name} extends beyond the input: ${end} > ${view.byteLength}`,
+        )
+
+      return new Uint8Array(view.buffer.slice(view.byteOffset + start, view.byteOffset + end))
+    }
+
+    if (entrySize === COMPACT_ENTRY_BYTE_LENGTH) {
+      const visited = new Set<number>()
+
+      const readEntry = (offset: number): Directory | File => {
+        if (offset + entrySize > treeSize)
+          throw new RangeError(`Entry offset is out of bounds: ${offset}`)
+
+        view.offset = treeOffset + offset
+
+        const field = view.readUint32()
+        const childOffset = view.readUint32()
+        const size = view.readUint32()
+
+        names.offset = (field & ~COMPACT_DIRECTORY_FLAG) + COMPACT_NAME_SKIP
+        const name = names.readStringZ()
+
+        if (visited.has(offset)) throw new RangeError(`Tree recursion detected at entry: ${name}`)
+        visited.add(offset)
+
+        if (!(field & COMPACT_DIRECTORY_FLAG))
+          return new File(name, readData(name, childOffset, size))
+
+        const directory = new this(name)
+
+        for (let index = 0; index < size; index++)
+          directory.children.push(readEntry(childOffset + index * entrySize))
+
+        return directory
+      }
+
+      const root = readEntry(0)
+      if (!(root instanceof Directory)) throw new Error('Root directory not found')
+      return root
+    }
 
     /** Entry queue. Root entry is always the first entry in the tree. */
     const queue: ReadQueueItem[] = [{ offset: 0 }]
@@ -264,18 +377,7 @@ export default class Directory {
       if (parent && nextOffset > 0) queue.push({ offset: nextOffset, parent })
 
       if (fileAttributes & FILE_ATTRIBUTE && parent) {
-        const start = dataOffset + childOffset
-        const end = start + dataSizeUsed
-
-        // Sliced from the backing buffer, so a view over part of one would otherwise read past its end.
-        if (end > view.byteLength)
-          throw new RangeError(
-            `Data of ${name} extends beyond the input: ${end} > ${view.byteLength}`,
-          )
-
-        const buffer = view.buffer.slice(view.byteOffset + start, view.byteOffset + end)
-
-        parent.children.push(new File(name, new Uint8Array(buffer)))
+        parent.children.push(new File(name, readData(name, childOffset, dataSizeUsed)))
       } else if (fileAttributes & DIRECTORY_ATTRIBUTE) {
         const directory = new this(name)
 
@@ -293,12 +395,51 @@ export default class Directory {
 
   /**
    * Outputs directory as Uint8Array.
+   * @param options Entry form to write.
    * @returns
    */
-  write(): Uint8Array {
-    const entrySize = ENTRY_BYTE_LENGTH
-
+  write({ compact = false }: DirectoryWriteOptions = {}): Uint8Array {
     const now = new Date()
+    const { entrySize, tree, names, files } = compact ? layoutCompact(this) : this.layout(now)
+
+    const treeSize = sizeOf(tree)
+    const namesSize = sizeOf(names)
+
+    // Some older files have dictionary preceeding entries tree.
+
+    /** Tree follows version and header. */
+    const treeOffset = VERSION_BYTE_LENGTH + HEADER_BYTE_LENGTH
+
+    /** Dictionary follows entry list. */
+    const namesOffset = treeOffset + treeSize
+
+    /** Data follows dictionary. */
+    const dataOffset = namesOffset + namesSize
+
+    const version = BufferView.allocate(VERSION_BYTE_LENGTH)
+      .writeUint32(SIGNATURE)
+      .writeUint32(VERSION)
+
+    const header = BufferView.allocate(HEADER_BYTE_LENGTH)
+      .writeUint32(treeOffset)
+      .writeUint32(treeSize)
+      .writeUint32(0)
+      .writeUint32(entrySize)
+      .writeUint32(namesOffset)
+      .writeUint32(namesSize)
+      .writeUint32(namesSize)
+      .writeUint32(dataOffset)
+      .writeUint32(0)
+      .writeUint32(0)
+      .writeBigUint64(toFileTime(now))
+
+    const result = BufferView.concat([version, header, ...tree, ...names, ...files])
+    return new Uint8Array(result.buffer, result.byteOffset, result.byteLength)
+  }
+
+  /** Lays the tree out in 44-byte entries, each stamped with the time given. */
+  private layout(now: Date): Layout {
+    const entrySize = ENTRY_BYTE_LENGTH
 
     /** Accmulated tree size. */
     let treeSize = 0
@@ -375,36 +516,6 @@ export default class Directory {
       entries.push(entry)
     }
 
-    const namesSize = names.byteLength
-
-    // Some older files have dictionary preceeding entries tree.
-
-    /** Tree follows version and header. */
-    const treeOffset = VERSION_BYTE_LENGTH + HEADER_BYTE_LENGTH
-
-    /** Dictionary follows entry list. */
-    const namesOffset = treeOffset + treeSize
-
-    /** Data follows dictionary. */
-    const dataOffset = namesOffset + namesSize
-
-    const version = BufferView.allocate(VERSION_BYTE_LENGTH)
-      .writeUint32(SIGNATURE)
-      .writeUint32(VERSION)
-
-    const header = BufferView.allocate(HEADER_BYTE_LENGTH)
-      .writeUint32(treeOffset)
-      .writeUint32(treeSize)
-      .writeUint32(0)
-      .writeUint32(ENTRY_BYTE_LENGTH)
-      .writeUint32(namesOffset ?? 0)
-      .writeUint32(namesSize ?? 0)
-      .writeUint32(namesSize ?? 0)
-      .writeUint32(dataOffset ?? 0)
-      .writeUint32(0)
-      .writeUint32(0)
-      .writeBigUint64(toFileTime(now))
-
     const tree = entries.map(
       ({
         nextOffset = 0,
@@ -433,7 +544,6 @@ export default class Directory {
           .writeUint32(toDOSTimestamp(modifyTime)),
     )
 
-    const result = BufferView.concat([version, header, ...tree, names, ...files])
-    return new Uint8Array(result.buffer, result.byteOffset, result.byteLength)
+    return { entrySize, tree, names: [names], files }
   }
 }

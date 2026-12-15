@@ -13,7 +13,7 @@ not.
 | Region               | Contents                                                                       |
 | -------------------- | ------------------------------------------------------------------------------ |
 | **Header**           | Magic `UTF `, version `0x101`, then the offsets and sizes of the three regions |
-| **Tree block**       | Fixed 44-byte entries, linked by sibling and child offsets                     |
+| **Tree block**       | 44-byte entries linked by offsets, or 12-byte [compact](#compact-entries) ones |
 | **Dictionary block** | NUL-terminated ASCII entry names, deduplicated                                 |
 | **Data block**       | Raw file payloads                                                              |
 
@@ -30,7 +30,7 @@ Eight bytes of version block, then a 48-byte field block.
 | `treeOffset`         | uint32 | Byte offset to the tree block                                   |
 | `treeSize`           | uint32 | Byte size of the tree block                                     |
 | `entryOffset`        | uint32 | Offset of the root entry within the tree block                  |
-| `entrySize`          | uint32 | Byte size of one entry; must be 44 (`0x2c`)                     |
+| `entrySize`          | uint32 | Byte size of one entry: 44 (`0x2c`) or 12 (`0x0c`)              |
 | `namesOffset`        | uint32 | Byte offset to the dictionary block                             |
 | `namesSizeAllocated` | uint32 | Allocated byte size of the dictionary block                     |
 | `namesSizeUsed`      | uint32 | Used byte size of the dictionary block (≤ `namesSizeAllocated`) |
@@ -41,7 +41,7 @@ Eight bytes of version block, then a 48-byte field block.
 
 ## Tree entries
 
-44 bytes per node, directory or file alike.
+44 bytes per node, directory or file alike. Every retail file is in this form.
 
 | Field                  | Type   | Description                                                             |
 | ---------------------- | ------ | ----------------------------------------------------------------------- |
@@ -57,11 +57,34 @@ Eight bytes of version block, then a 48-byte field block.
 | `accessTime`           | uint32 | DOS last-access timestamp                                               |
 | `modifyTime`           | uint32 | DOS last-modification timestamp                                         |
 
+### Compact entries
+
+`entrySize` 12 selects a second form. `readfile.dll` accepts either size and rejects any other
+(`0x6b71298`), with a separate reader for each. Retail ships no file in this form.
+
+| Field         | Type   | Description                                                                          |
+| ------------- | ------ | ------------------------------------------------------------------------------------ |
+| `name`        | uint32 | Bit 31 marks a directory. The rest is an offset whose name starts **4 bytes past** it |
+| `childOffset` | uint32 | First child (directories) or data offset (files), as in the full form                |
+| `size`        | uint32 | Child count (directories) or payload byte length (files)                             |
+
+- **Siblings are contiguous.** There is no next offset: a lookup steps 12 bytes at a time through
+  `size` entries from `childOffset` (`0x6b721f0`).
+- **The 4 bytes before a name are skipped unread** (`0x6b72225`). What they held is unknown.
+  `write` puts one zeroed pad ahead of the dictionary and lets the skip overlap the previous name.
+- **An empty directory needs `childOffset` 0.** A listing stops on reaching the root entry and looks
+  at the first child before the count (`0x6b7271c`), so any other offset lists a stray entry.
+- **Timestamps and attributes are gone.** The game reports the times of the file on disk for every
+  entry. It refuses the archive when it cannot get them (`0x6b71f75`), so a compact file cannot be
+  opened from a memory buffer. No retail binary does that.
+
 ## Read and write
 
 - `Directory.read` parses the tree with a BFS queue from the root entry.
 - `Directory.write` re-serializes an in-memory tree, rebuilding the dictionary and stamping fresh
-  timestamps.
+  timestamps. `write({ compact: true })` emits [compact entries](#compact-entries) instead: 32 bytes
+  less per entry, at the cost of tools that only know the 44-byte form.
+- `Directory.read` takes both forms and does not record which it was given.
 - Path lookups compare names by `getResourceId`, never by string, so `getDirectory`/`getFile` are
   case-insensitive.
 - `isUTF` checks the signature and version without parsing, the way `isBinary`, `isBytecode`,
@@ -200,11 +223,12 @@ accessors (`readUint8`/`writeUint8`, `readInt8`, `readUint16`, `readInt16`, `rea
 
 ### `./utf`
 
-| Export      | Kind     |                                                                      |
-| ----------- | -------- | -------------------------------------------------------------------- |
-| `Directory` | class    | UTF structure directory.                                             |
-| `File`      | class    | File entry in UTF structure.                                         |
-| `isUTF`     | function | Whether a buffer starts with the `UTF ` signature and version 0x101. |
+| Export                  | Kind      |                                                                         |
+| ----------------------- | --------- | ----------------------------------------------------------------------- |
+| `Directory`             | class     | UTF structure directory.                                                |
+| `DirectoryWriteOptions` | interface | `{ compact?: boolean }` — 12-byte tree entries instead of 44-byte ones. |
+| `File`                  | class     | File entry in UTF structure.                                            |
+| `isUTF`                 | function  | Whether a buffer starts with the `UTF ` signature and version 0x101.    |
 
 **`Directory` statics**
 
@@ -213,7 +237,7 @@ accessors (`readUint8`/`writeUint8`, `readInt8`, `readUint16`, `readInt16`, `rea
 | `read(bytes)` | Parses a tree from a `Uint8Array`, BFS from the root entry. |
 
 The header and entry layouts — signature `0x20465455`, version `0x101`, the `0x80`/`0x10`
-attribute bits, 44-byte entries — are what `read` walks and `write` emits, and stay in
+attribute bits, 44- and 12-byte entries — are what `read` walks and `write` emits, and stay in
 `utf/data.ts`.
 
 **`Directory` instance**
@@ -230,7 +254,7 @@ attribute bits, 44-byte entries — are what `read` walks and `write` emits, and
 | `ensureFile(...path)`      | Gets the existing file at path, inserting it (and any missing directories) empty.               |
 | `delete(...path)`          | Deletes every entry at path.                                                                    |
 | `set(...values)`           | Sets directories and files, replacing the entry of the same name or appending.                  |
-| `write()`                  | Serializes the tree to a `Uint8Array`, rebuilding the dictionary and stamping fresh timestamps. |
+| `write(options?)`          | Serializes the tree to a `Uint8Array`, rebuilding the dictionary and stamping fresh timestamps. |
 
 Path lookups (`getDirectory`, `ensureDirectory`, `getFile`, `ensureFile`, `delete`) compare names by
 `getResourceId`, never by string, so they are case-insensitive, and the ones that only look (`get*`,
@@ -258,4 +282,6 @@ gets or creates, `set` replaces by name or appends, `delete` removes by name.
 
 | | Count |
 | --- | --- |
+| Files with 44-byte entries | all 3,072 |
+| Files with 12-byte entries | 0 |
 | `Object name`/`File name` payloads carrying a trailing NUL | 30,252 of 30,252 |

@@ -116,6 +116,24 @@ describe('retail asset corpus', { skip }, () => {
     }
   })
 
+  /** No retail file is compact, so this holds the two forms to each other over real trees. */
+  it('reads the same tree back from compact entries', () => {
+    for (const { path, root } of assets()) {
+      const full = [...entries(root)]
+      const compact = [...entries(Directory.read(root.write({ compact: true })))]
+
+      strictEqual(compact.length, full.length, `${path}: entry count`)
+
+      for (const [index, entry] of full.entries()) {
+        const other = compact[index]!
+
+        strictEqual(other.path, entry.path, `${path}: entry ${index}`)
+        strictEqual(other.kind, entry.kind, `${path}: ${entry.path} kind`)
+        ok(equalBytes(other.data, entry.data), `${path}: ${entry.path} payload`)
+      }
+    }
+  })
+
   /** Writing is a fixed point: a tree read back from output reserializes to the same bytes. */
   it('reserializes its own output byte for byte', () => {
     for (const { path, root } of assets()) {

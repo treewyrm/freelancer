@@ -9,7 +9,7 @@ export interface Header {
   /** Root entry offset relative to treeOffset. */
   entryOffset: number
 
-  /** Entry size. Always 44 bytes. Freelancer will crash otherwise. */
+  /** Entry size: 44 bytes, or 12 in the compact form. Freelancer rejects any other. */
   entrySize: number
 
   /** Offset to dictionary block. Entry names are ASCII strings with NUL terminator. */
@@ -32,6 +32,18 @@ export interface Header {
 
   /** Widows 64-bit FILETIME. */
   filetime: Date
+}
+
+/** Options for writing a UTF file. */
+export interface DirectoryWriteOptions {
+  /**
+   * Writes 12-byte tree entries instead of 44-byte ones, which drops the timestamps and attributes
+   * of each entry. The game reads both forms, but retail ships none of the compact one and other
+   * tools may refuse it.
+   *
+   * @defaultValue `false`
+   */
+  compact?: boolean
 }
 
 /** UTF entry structure. */

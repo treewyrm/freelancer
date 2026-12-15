@@ -383,3 +383,62 @@ describe('Directory.read header free offset', () => {
     assert.equal(view.getUint32(freeOffsetAt, true), 0)
   })
 })
+
+describe('Directory compact entries', () => {
+  const tree = () =>
+    new Directory('\\', [
+      new Directory('Empty'),
+      new Directory('Parts', [
+        new File('One', new Uint8Array([1, 2, 3])),
+        new Directory('Nested', [new File('One', new Uint8Array([4]))]),
+        new File('Two', new Uint8Array([])),
+      ]),
+      new File('Last', new Uint8Array([5, 6])),
+    ])
+
+  const plain = (entry: Directory | File): unknown =>
+    entry instanceof Directory
+      ? [entry.name, entry.children.map(plain)]
+      : [entry.name, ...new Uint8Array(entry.buffer, entry.byteOffset, entry.byteLength)]
+
+  it('reads back the tree the full form does', () => {
+    const compact = tree().write({ compact: true })
+
+    assert.strictEqual(new DataView(compact.buffer).getUint32(0x14, true), 12)
+    assert.deepStrictEqual(plain(Directory.read(compact)), plain(tree()))
+    assert.deepStrictEqual(plain(Directory.read(tree().write())), plain(tree()))
+  })
+
+  it('writes the 44-byte form unless asked', () => {
+    assert.strictEqual(new DataView(tree().write().buffer).getUint32(0x14, true), 44)
+  })
+
+  it('lays children out as one run and points an empty directory at the root', () => {
+    const view = new DataView(tree().write({ compact: true }).buffer)
+    const entry = (index: number) =>
+      [0, 4, 8].map((field) => view.getUint32(0x38 + index * 12 + field, true))
+
+    const [root, empty, parts] = [entry(0), entry(1), entry(2)]
+
+    assert.ok(root[0]! >= 0x80000000)
+    assert.deepStrictEqual(root.slice(1), [12, 3])
+    assert.deepStrictEqual(empty.slice(1), [0, 0])
+    assert.deepStrictEqual(parts.slice(1), [48, 3])
+  })
+
+  it('rejects a directory that contains itself and a run past the tree', () => {
+    const looped = tree().write({ compact: true })
+    new DataView(looped.buffer).setUint32(0x38 + 2 * 12 + 4, 0, true)
+    assert.throws(() => Directory.read(looped), RangeError)
+
+    const long = tree().write({ compact: true })
+    new DataView(long.buffer).setUint32(0x38 + 2 * 12 + 8, 100, true)
+    assert.throws(() => Directory.read(long), RangeError)
+  })
+
+  it('rejects any other entry size', () => {
+    const output = tree().write()
+    new DataView(output.buffer).setUint32(0x14, 16, true)
+    assert.throws(() => Directory.read(output), RangeError)
+  })
+})
