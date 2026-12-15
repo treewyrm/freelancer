@@ -112,6 +112,10 @@
     "./wave": {
       "types": "./dist/wave/index.d.ts",
       "import": "./dist/wave/index.js"
+    },
+    "./stategraph": {
+      "types": "./dist/stategraph/index.d.ts",
+      "import": "./dist/stategraph/index.js"
     }
   },
   "main": "./dist/index.js",

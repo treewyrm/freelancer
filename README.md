@@ -61,6 +61,7 @@ it, and what a `[Ship]` or a `[Nebula]` means is yours to define.
 | `@treewyrm/freelancer/thn/bytecode`| Compiled Lua 3.2 reader, and the opcode table                                       | [THN.md](docs/modules/THN.md)               |
 | `@treewyrm/freelancer/thn/scene`   | Entities and events as typed records, and THORN's vocabulary                        | [THORN.md](docs/refs/THORN.md)           |
 | `@treewyrm/freelancer/resource`    | Resource DLLs: `read` / `write`, string tables, infocards, the `ids_*` id space     | [RESOURCE.md](docs/modules/RESOURCE.md)     |
+| `@treewyrm/freelancer/stategraph`  | `state_graph.db`: the weights a ship's AI picks its next behavior by                | [STATEGRAPH.md](docs/modules/STATEGRAPH.md) |
 
 Freelancer's voice banks under `DATA/AUDIO` need no module of their own — they are flat UTF
 directories of RIFF waveforms, handled with `Directory` and `File` directly. See

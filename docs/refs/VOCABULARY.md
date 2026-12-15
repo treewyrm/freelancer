@@ -502,6 +502,13 @@ Freelancer refers to almost everything by a hash of its name rather than by the 
 - **`trim`** — Freelancer's own RIFF chunk: sample frames the game drops from the front of a decoded
   MP3 before `fact` cuts it to length. → [WAVE § What the game plays](../modules/WAVE.md#what-the-game-plays)
 
+## AI
+
+- **Behavior** — what a ship's AI is doing: one of 21 the game has built in, such as Buzz, Trail and
+  Evade. → [STATEGRAPH § Behaviors](../modules/STATEGRAPH.md#behaviors)
+- **State graph** — a 21 × 21 table of weights in `DATA/AI/state_graph.db`, from the behavior a ship
+  is in to the one it picks next. → [STATEGRAPH](../modules/STATEGRAPH.md)
+
 ## Scene scripts
 
 - **THN** (`.thn`) — a scene script, for cutscenes and base rooms: a compiled Lua 3.2 chunk that is

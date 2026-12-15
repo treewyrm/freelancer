@@ -109,6 +109,7 @@ The asset side, each figure the module document's:
 | `.ale` files / effects         | 596 / 1,213   | [ALCHEMY.md](../modules/ALCHEMY.md)       |
 | Voice banks / waveforms        | 109 / 23,995  | [AUDIO.md](AUDIO.md)                      |
 | RIFF/WAVE files, banks included | 25,695       | [WAVE.md](../modules/WAVE.md)             |
+| State graphs                    | 10, in one file | [STATEGRAPH.md](../modules/STATEGRAPH.md) |
 
 ## Round-trip fidelity
 
@@ -382,6 +383,6 @@ silently (`0x65b1ecd`, `0x65b18da`) — [INI.md](../modules/INI.md#text-form).
 [ANIMATION.md](../modules/ANIMATION.md) · [SURFACE.md](../modules/SURFACE.md) · [ALCHEMY.md](../modules/ALCHEMY.md) ·
 [TEXTURE.md](../modules/TEXTURE.md) · [MATERIAL.md](../modules/MATERIAL.md) · [DEFORMABLE.md](../modules/DEFORMABLE.md) ·
 [INI.md](../modules/INI.md) · [THN.md](../modules/THN.md) · [THORN.md](THORN.md) · [RESOURCE.md](../modules/RESOURCE.md) ·
-[RDL.md](RDL.md) · [AUDIO.md](AUDIO.md) · [WAVE.md](../modules/WAVE.md) · [ENGINE.md](ENGINE.md) · [SECTIONS.md](SECTIONS.md) ·
+[RDL.md](RDL.md) · [AUDIO.md](AUDIO.md) · [WAVE.md](../modules/WAVE.md) · [STATEGRAPH.md](../modules/STATEGRAPH.md) · [ENGINE.md](ENGINE.md) · [SECTIONS.md](SECTIONS.md) ·
 [COSTUME.md](COSTUME.md) · [RENDERER.md](RENDERER.md) · [MATH.md](../modules/MATH.md) ·
 [ARCHITECTURE.md](ARCHITECTURE.md) · [VOCABULARY.md](VOCABULARY.md)

@@ -1337,6 +1337,9 @@ the type's `Priority` is above G and `generic_priority` is at least G (`0x4f8259
 
 `nickname`, `loadout`, `ship_archetype`, `state_graph`, `pilot`, `npc_class`, `level`
 
+`state_graph` names a `LEADER` graph of `DATA/AI/state_graph.db`, the weights the ship's AI picks its
+next behavior by — [STATEGRAPH.md](../modules/STATEGRAPH.md).
+
 ### `[BaseFaction]`
 
 609 sections.

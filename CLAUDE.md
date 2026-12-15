@@ -4,7 +4,8 @@
 2003). The product is the type surface and the knowledge in `docs/` — what the bytes mean, not an
 output format. Published as an ES module with many subpath exports, covering the binary **UTF**
 containers, **INI** (text and compiled **BINI**), **THN** Lua 3.2 scene scripts, the **resource
-DLLs** every `ids_name`/`ids_info` resolves into, and the **RIFF/WAVE** files every sound is.
+DLLs** every `ids_name`/`ids_info` resolves into, the **RIFF/WAVE** files every sound is, and the
+**state graphs** the AI picks its behaviors by.
 
 **Status: format layer only.** Every module below reads and writes, and nothing above that: no
 entry point interprets what a section *means* (`[Solar]`, `[Ship]`, `[Nebula]` are section names and
@@ -18,7 +19,7 @@ rules all live there rather than here.
 
 ## Entry points
 
-**573 exports across 23 entry points.** Each doc's `## API` section is resolved from `src/` with
+**581 exports across 24 entry points.** Each doc's `## API` section is resolved from `src/` with
 the TypeScript checker and checked by `src/api.test.ts` — a drifted table fails the suite, not just
 a reader.
 
@@ -47,6 +48,7 @@ a reader.
 | `./thn/scene`     | 64      | [THN.md](docs/modules/THN.md)                |
 | `./resource`      | 35      | [RESOURCE.md](docs/modules/RESOURCE.md)      |
 | `./wave`          | 16      | [WAVE.md](docs/modules/WAVE.md)              |
+| `./stategraph`    | 8       | [STATEGRAPH.md](docs/modules/STATEGRAPH.md)  |
 
 `./thn/scene` is deliberately not re-exported from `./thn`, so a consumer that wants the interim
 model does not pull the vocabulary in with it. This table is the whole surface — a new entry point

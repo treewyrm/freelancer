@@ -25,6 +25,7 @@ export default defineConfig({
     './src/thn/scene/index.ts',
     './src/resource/index.ts',
     './src/wave/index.ts',
+    './src/stategraph/index.ts',
   ],
   platform: 'neutral',
 })

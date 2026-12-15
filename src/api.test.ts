@@ -45,6 +45,7 @@ const ENTRY_POINTS: Record<string, string> = {
   './thn/scene': 'src/thn/scene/index.ts',
   './resource': 'src/resource/index.ts',
   './wave': 'src/wave/index.ts',
+  './stategraph': 'src/stategraph/index.ts',
 }
 
 /** Subpath → the module doc whose `## API` section documents it. Several subpaths share a doc. */
@@ -72,6 +73,7 @@ const DOC_OF: Record<string, string> = {
   './thn/scene': 'docs/modules/THN.md',
   './resource': 'docs/modules/RESOURCE.md',
   './wave': 'docs/modules/WAVE.md',
+  './stategraph': 'docs/modules/STATEGRAPH.md',
 }
 
 /**
@@ -330,6 +332,7 @@ describe('API conventions', () => {
     ['./ini', './ini/binary'],
     ['./ini', './ini/save'],
     ['./ini', './resource'],
+    ['./ini', './stategraph'],
     ['./thn', './thn/text'],
     ['./thn', './thn/bytecode'],
     ['./thn', './thn/scene'],
