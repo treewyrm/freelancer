@@ -92,6 +92,9 @@ Mesh
     (`0x6c293a0`). The last frame is only interpolated towards.
   - **One frame crashes the game**: the modulo divides by zero (`0x6c29402`).
   - With `UV0_interpolate` zero, coordinates jump at each frame instead of blending.
+  - **It plays only on the props of base rooms and cutscenes.** The engine ticks a mesh only when an
+    update carries flag 2 (`engbase.dll` `0x6621ea9`), and one caller in the game sets it: a room
+    prop's (`Freelancer.exe` `0x446ab0`). In space the mesh keeps its stored `UV0`.
 
 The loader is `rendcomp.dll` `0x6c23fd0`.
 
@@ -416,5 +419,5 @@ entries span a one-keyframe rock material and the 340-keyframe fountain alike, a
 
 The loader and the UV playback are read from `rendcomp.dll`, and the file fits both exactly, but
 nothing retail puts a [TriMesh](#trimesh) on screen. *Experiment*: name the file as the
-`DA_archetype` of a solar archetype and fly to it. It should draw with its texture coordinates
-moving, on a loop of 5 seconds.
+`DA_archetype` of a solar archetype and fly to it. It should draw, standing still. As a prop in a base
+room it should also move, on a loop of 5 seconds.
