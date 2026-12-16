@@ -26,6 +26,7 @@ export default defineConfig({
     './src/resource/index.ts',
     './src/wave/index.ts',
     './src/stategraph/index.ts',
+    './src/rdl/index.ts',
   ],
   platform: 'neutral',
 })

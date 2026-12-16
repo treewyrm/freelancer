@@ -116,6 +116,10 @@
     "./stategraph": {
       "types": "./dist/stategraph/index.d.ts",
       "import": "./dist/stategraph/index.js"
+    },
+    "./rdl": {
+      "types": "./dist/rdl/index.d.ts",
+      "import": "./dist/rdl/index.js"
     }
   },
   "main": "./dist/index.js",

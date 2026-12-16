@@ -8,8 +8,8 @@ XML read as a stream of instructions, not as a tree. The reader turns each eleme
 one flat list, whatever it is nested in; a layout pass then walks the list with a cursor, a current
 style and a current alignment. Styling is state. Only `TEXT` needs its closing tag.
 
-No module. `readCard` hands back the text, `writeCard` takes it, and the round trip is exact because
-nothing in between interprets it.
+[`./rdl`](#api) reads a card into that list. Nothing writes one back from it: `readCard` hands back the
+text, `writeCard` takes it, and that round trip is exact because nothing in between interprets it.
 
 ## Where it lives
 
@@ -197,7 +197,7 @@ earlier `def` on the same element that covers them still wins.
 - **`#RRGGBB`** — exactly six digits after the `#`; any other length warns "Invalid color name in
   RDLX file. Assuming white." and gives white. `#RGB` is not supported. Each byte is read with its
   two digits **swapped** (`0x632b2ab`): `#RRGGBB` means red = second digit × 16 + first, and so on,
-  so `#804020` is `#084002` and `#00bf00` is `#00fb00`. A non-hex character reads as 0.
+  so `#804020` is `#080402` and `#00bf00` is `#00fb00`. A non-hex character reads as 0.
 - **A name**, from the table below — the game's UI palette, not CSS colours.
 - **A number**, when the value starts with a digit: *n* − 1, as the raw `0xBBGGRR` field. `color="1"`
   is black and `color="0"` wraps to white.
@@ -351,6 +351,38 @@ Three questions this document once left open for in-game observation are settled
 there are no live bits above the colour — negative masks are forced by `wcstol`
 ([signed decimal](#attribute-values-are-signed-decimal)) — and content after `POP` is drawn
 ([`PUSH` and `POP`](#push-and-pop-set-the-defaults)).
+
+## API
+
+### `./rdl`
+
+| Export               | Kind      |                                                                                |
+| -------------------- | --------- | ------------------------------------------------------------------------------ |
+| `Alignment`          | type      | `'left' \| 'center' \| 'right'`                                                |
+| `JustifyNode`        | interface | `JUST`: `alignment`.                                                           |
+| `mergeStyle`         | function  | `(node, current, defaults): number`: the style word after a `TRA`.             |
+| `packTextStyle`      | function  | `(style: TextStyle): number`, unsigned.                                        |
+| `ParagraphNode`      | interface | `PARA`.                                                                        |
+| `PopNode`            | interface | `POP`.                                                                         |
+| `PositionNode`       | interface | `POS`: `h`, `v`, `relativeH`, `relativeV`.                                     |
+| `PushNode`           | interface | `PUSH`.                                                                        |
+| `RDLNode`            | type      | Any node, told apart by `type`.                                                |
+| `RDLNodeOf`          | type      | The node of one `type`.                                                        |
+| `readRDL`            | function  | `(markup: string): RDLNode[]`, in document order.                              |
+| `StyleNode`          | interface | `TRA`: `data`, `mask` and `defaults` (its `def`), unsigned words.              |
+| `StyleReferenceNode` | interface | `STYLE`: `id`.                                                                 |
+| `TextNode`           | interface | `TEXT`: `text`.                                                                |
+| `TextStyle`          | interface | A style word taken apart: `color` as `0xRRGGBB`, `font`, `bold`, `italic`, `underline`. |
+| `unpackTextStyle`    | function  | `(word: number): TextStyle`                                                    |
+
+`readRDL` does not throw. A card that isn't well-formed XML gives the nodes before the error, which is
+what the game shows of it.
+
+```ts
+import { readRDL } from '@treewyrm/freelancer/rdl'
+
+for (const node of readRDL(card)) if (node.type === 'text') console.log(node.text)
+```
 
 ## Corpus
 

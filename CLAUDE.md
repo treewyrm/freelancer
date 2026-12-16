@@ -19,7 +19,7 @@ rules all live there rather than here.
 
 ## Entry points
 
-**581 exports across 24 entry points.** Each doc's `## API` section is resolved from `src/` with
+**597 exports across 25 entry points.** Each doc's `## API` section is resolved from `src/` with
 the TypeScript checker and checked by `src/api.test.ts` — a drifted table fails the suite, not just
 a reader.
 
@@ -49,6 +49,7 @@ a reader.
 | `./resource`      | 35      | [RESOURCE.md](docs/modules/RESOURCE.md)      |
 | `./wave`          | 16      | [WAVE.md](docs/modules/WAVE.md)              |
 | `./stategraph`    | 8       | [STATEGRAPH.md](docs/modules/STATEGRAPH.md)  |
+| `./rdl`           | 16      | [RDL.md](docs/refs/RDL.md#api)               |
 
 `./thn/scene` is deliberately not re-exported from `./thn`, so a consumer that wants the interim
 model does not pull the vocabulary in with it. This table is the whole surface — a new entry point
