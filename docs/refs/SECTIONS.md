@@ -52,8 +52,10 @@ sets 24. That is why `mass`, `hit_pts` and `nickname` are legal in a `[Light]`: 
 
 Where a section has no same-named class the chain was fitted by which one best explains the
 properties retail *does* set there, then checked against what the dispatcher constructs — see below.
-Every such fit covers 100% of the observed properties except `[CollisionGroup]` (missing `fuse`, read
-by its constructor) and `[Explosion]` (missing `nickname`, read by `Archetype::LoadExplosion`).
+Every such fit covers 100% of the observed properties except `[Explosion]` (missing `nickname`, read
+by `Archetype::LoadExplosion`). `[CollisionGroup]` was fitted too, to `AttachedEquipment`, and the
+fit was wrong: it has a reader of its own and no class chain (see
+[its section](#collisiongroup)).
 
 ### Which class consumes which section
 
@@ -73,7 +75,9 @@ in **30 cases**, is absent in two (`[CollisionGroup]` and `[Motor]` construct no
 and **corrected two**: `[LootCrate]` was fitted to `Root` on thin evidence and the dispatcher calls
 `Equipment`, and `[RepairKit]`'s base was unrecoverable because its reader is folded with
 `ShieldBattery` — the constructor call reaching `Root` settles that its chain runs through
-`Equipment`. Both corrections are applied below.
+`Equipment`. Both corrections are applied below. Disassembly later settled one of the absent two:
+`[CollisionGroup]` is built inside a reader of its own, as `Archetype::CollisionGroup`, so it has no
+chain and its fitted `AttachedEquipment` row is replaced.
 
 | Section                   | Class                   | Chain                                                                             | Dispatch evidence                                                |
 | ------------------------- | ----------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -83,7 +87,7 @@ and **corrected two**: `[LootCrate]` was fitted to `Root` on thin evidence and t
 | `[AttachedFX]`            | `Root`                  | `Root`                                                                            | **direct** — `Load*` calls `Root`'s own constructor              |
 | `[CargoPod]`              | `AttachedEquipment`     | `AttachedEquipment` → `Equipment` → `Root`                                        | **direct** — `Load*` calls `AttachedEquipment`'s own constructor |
 | `[CloakingDevice]`        | `CloakingDevice`        | `CloakingDevice` → `AttachedEquipment` → `Equipment` → `Root`                     | `AttachedEquipment` constructor, its base                        |
-| `[CollisionGroup]`        | `AttachedEquipment`     | `AttachedEquipment` → `Equipment` → `Root`                                        | — no constructor in the dispatch block                           |
+| `[CollisionGroup]`        | `CollisionGroup`        | — its own reader, `common.dll` `0x62f9b10`                                        | — none in the block; the reader constructs it (`0x62f9b43`)      |
 | `[Commodity]`             | `Commodity`             | `Commodity` → `Equipment` → `Root`                                                | `Equipment` constructor, its base                                |
 | `[CounterMeasure]`        | `CounterMeasure`        | `CounterMeasure` → `Projectile` → `Equipment` → `Root`                            | `Projectile` constructor, its base                               |
 | `[CounterMeasureDropper]` | `CounterMeasureDropper` | `CounterMeasureDropper` → `Launcher` → `AttachedEquipment` → `Equipment` → `Root` | `Launcher` constructor, its base                                 |
@@ -165,7 +169,7 @@ one address (`0x62f4d60`), so the export names are indistinguishable and the rea
 
 `hit_pts_scale` `f`
 
-**`Archetype::AttachedEquipment`** — 6 own, base `Archetype::Equipment`. Fits `[CargoPod]`, `[CollisionGroup]`, `[Shield]`.
+**`Archetype::AttachedEquipment`** — 6 own, base `Archetype::Equipment`. Fits `[CargoPod]`, `[Shield]`.
 
 `child_impulse` `f`, `debris_type` `s`, `HP_child` `s`, `parent_impulse` `f`,
 `separation_explosion` `s`, `toughness` `i`
@@ -1399,16 +1403,27 @@ Archetype chain: `Munition`.
 
 484 sections.
 
-Archetype chain: `AttachedEquipment`.
+No archetype chain: read by a function of its own.
 
 `obj`, `separable`, `child_impulse`, `debris_type`, `hit_pts`, `parent_impulse`, `mass`,
 `root_health_proxy`, `dmg_hp`, `dmg_obj`, `fuse`, `separation_explosion`, `type`,
 `group_dmg_hp`, `group_dmg_obj`, ~~`------------------------------------------`~~,
-**`attachment_archetype`⁺**, **`DA_archetype`⁺**, **`explosion_arch`⁺**,
-**`explosion_resistance`⁺**, **`HP_child`⁺**, **`ids_info`⁺**, **`ids_name`⁺**, **`inherit`⁺**,
-**`lootable`⁺**, **`mission_property`⁺**, **`nickname`⁺**, **`phantom_physics`⁺**,
-**`rotation_inertia`⁺**, **`toughness`⁺**, **`tractored_explosion`⁺**,
-**`units_per_container`⁺**, **`use_count`⁺**, **`volume`⁺**
+**`destroy_parent`⁺**, **`explosion_resistance`⁺**, **`linked_equip`⁺**,
+**`rotation_inertia`⁺**
+
+Read by `common.dll` `0x62f9b10`, which `Archetype::LoadShips` (`0x62f30c4`) and
+`Archetype::LoadSolar` (`0x62f3b07`) call for the section, and which constructs the
+`Archetype::CollisionGroup` itself (`0x62f9b43`). It reads these 19 keys and no others; the four
+damage pairs are matched by a helper it calls (`0x62f9700`). The `AttachedEquipment` chain once
+fitted here put sixteen keys on the section that no pass reads, `nickname` and `volume` among them,
+and missed `destroy_parent` and `linked_equip`.
+
+**`type` is one name**, folded and looked up whole against the 19 collision-group types
+([ENGINE.md](ENGINE.md#the-three-tables-next-to-it)); a miss, a comma list included, stores `0x1`,
+no type (`0x62f9be7`). **`separable` is the key alone**: its value is never read, so
+`separable = false` still separates (`0x62f9c2c`). `destroy_parent` bare is true, and otherwise
+its boolean (`0x62f9c35`). `hit_pts` is an integer here (`0x62f9c11`), defaulting to 0, and `mass`
+defaults to 1 (constructor `0x62f9930`). `linked_equip` is an equipment class and a float.
 
 `fuse` is a fuse `name`, a start time `t` on its clock and a hit-point threshold, and it may repeat;
 `common.dll` `0x62f1944` reads it on `[Solar]` and `[ship]`, and the collision-group reader here.
