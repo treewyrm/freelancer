@@ -85,6 +85,18 @@ is a variant or layer of the parent (`ini/{text,binary}`, `thn/{text,bytecode,sc
 when the child merely depends on the parent (`rigid` consumes `utf` the same way it consumes
 `vmesh`).
 
+**`skills/` is a consumer, not a module.** Each `skills/<name>/` is a Claude Code skill: a
+`SKILL.md` and the scripts it runs. `.claude-plugin/` makes the repository root the plugin that
+carries them. A skill does what the library may not: reads the user's files, shells out to an image
+converter, picks defaults and output conventions (invariants 1 and 6). That is why skills live
+outside `src/`, out of the npm package, and in their own fallow zone, which may import the format
+modules but nothing imports from. Scripts are TypeScript run from the repository root with
+`node --import tsx`, so `#/` resolves to `src/` and a clone needs `npm ci` but no build. What
+several skills need — image decoding, `float32`-exact JSON, refusals — lives in `skills/_shared/`,
+which has no `SKILL.md` and so is not a skill. A
+skill's retail figures are measured like any in `docs/` and stated in its `SKILL.md`. What a skill
+learns about the format goes into the module doc, and the skill links to it.
+
 ## Documentation conventions
 
 - Every module doc carries the same section order: format and data structures first, **`## API`**

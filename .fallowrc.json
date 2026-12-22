@@ -34,6 +34,10 @@
       // touch a disk, and the reason every zone below it can be told it may not.
       { "name": "harness", "patterns": ["src/corpus.ts", "src/**/*.test.ts", "scripts/**"] },
 
+      // Claude Code skills: scripts that read a user's files and write assets with the library.
+      // A consumer of it, like the harness, so the same imports and the same disk access.
+      { "name": "skills", "patterns": ["skills/**"] },
+
       { "name": "utility", "patterns": ["src/utility/**"] },
       { "name": "math", "patterns": ["src/math/**"] },
       {
@@ -95,6 +99,25 @@
           "thn",
           "vmesh",
           "harness"
+        ]
+      },
+      {
+        "from": "skills",
+        "allow": [
+          "utility",
+          "identity",
+          "utf",
+          "alchemy",
+          "animation",
+          "compound",
+          "ini",
+          "material",
+          "resource",
+          "rigid",
+          "surface",
+          "texture",
+          "thn",
+          "vmesh"
         ]
       }
     ],

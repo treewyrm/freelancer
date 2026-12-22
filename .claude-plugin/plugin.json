@@ -1,0 +1,10 @@
+{
+  "name": "freelancer",
+  "description": "Skills that read and build Freelancer assets with the @treewyrm/freelancer library: inspect any game file, textures and item icons from images, Alchemy effects from a description.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Yuriy Alexeev"
+  },
+  "repository": "https://github.com/treewyrm/freelancer",
+  "license": "MIT"
+}

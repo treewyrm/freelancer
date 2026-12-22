@@ -55,6 +55,21 @@ a reader.
 model does not pull the vocabulary in with it. This table is the whole surface — a new entry point
 is a new format, not a new subject.
 
+## Skills
+
+`skills/` holds Claude Code skills that build assets with the library, and `.claude-plugin/` makes
+the repository the plugin that carries them. They are consumers: outside `src/`, outside the npm
+package, free to touch the disk. See [ARCHITECTURE.md](docs/refs/ARCHITECTURE.md#structure).
+
+| Skill                                    | Does                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| [inspect](skills/inspect/SKILL.md)       | Reads any game file and summarises it, every hash resolved where it can |
+| [texture](skills/texture/SKILL.md)       | Texture library entries (Targa mip chains) from images                   |
+| [item-icon](skills/item-icon/SKILL.md)   | An inventory/shop icon `.3db` from an image the user supplies            |
+| [effect](skills/effect/SKILL.md)         | `.ale` ↔ an editable JSON spec, built and checked against ALCHEMY.md     |
+
+Scripts shared between skills live in `skills/_shared/` (no `SKILL.md`, so not a skill).
+
 ## Reference docs
 
 Not tied to one module's source: vocabularies, corpora, and consumer-facing mappings.

@@ -352,6 +352,27 @@ Each module document carries the format's binary layout and data structures, an 
 listing its exports (checked against `src/` by `src/api.test.ts`), and a closing **Corpus** chapter
 with the retail counts and round-trip results behind them.
 
+## Claude Code skills
+
+The repository is also a [Claude Code](https://code.claude.com) plugin. `skills/` holds skills that
+build game assets with this library, and is not part of the npm package.
+
+| Skill                                         | Does                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| [`inspect`](skills/inspect/SKILL.md)           | Any game file → what it holds: models, effects, BINI and THN as text, DLL strings |
+| [`texture`](skills/texture/SKILL.md)           | Images you supply → a `.txm`, or entries in an existing file's texture library |
+| [`item-icon`](skills/item-icon/SKILL.md)       | An image you supply → an inventory/shop icon `.3db` for `item_icon`     |
+| [`effect`](skills/effect/SKILL.md)             | A description → an Alchemy `.ale`, from a retail effect or a starter, with its `[VisEffect]` |
+
+```sh
+/plugin marketplace add treewyrm/freelancer
+/plugin install freelancer@freelancer
+```
+
+Or, from a clone, `claude --plugin-dir .`. Skills run their scripts against `src/` through tsx, so a
+clone needs `npm ci` and no build. They are invoked as `/freelancer:<skill>`, or picked up when a
+request matches.
+
 ## Development
 
 ```sh

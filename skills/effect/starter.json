@@ -1,0 +1,81 @@
+{
+  "nodeVersion": 1.1,
+  "effectVersion": 1.1,
+  "effects": [
+    {
+      "name": "my_effect",
+      "tree": [
+        {
+          "root": true,
+          "children": [
+            { "node": "my_effect.emt", "targets": ["my_effect.app"] },
+            { "node": "my_effect.app" }
+          ]
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "type": "FxConeEmitter",
+      "name": "my_effect.emt",
+      "properties": {
+        "Node_LifeSpan": "Infinity",
+        "Node_Transform": "identity",
+        "Emitter_LODCurve": 1,
+        "Emitter_InitialParticles": 0,
+        "Emitter_Frequency": 30,
+        "Emitter_MaxParticles": 100,
+        "Emitter_InitLifeSpan": 1.5,
+        "Emitter_Pressure": 10,
+        "Emitter_VelocityApproach": 0,
+        "ConeEmitter_MinRadius": 0,
+        "ConeEmitter_MaxRadius": 0.5,
+        "ConeEmitter_MinSpread": 0,
+        "ConeEmitter_MaxSpread": 10
+      }
+    },
+    {
+      "type": "FxBasicAppearance",
+      "name": "my_effect.app",
+      "properties": {
+        "Node_LifeSpan": "Infinity",
+        "Node_Transform": "identity",
+        "Appearance_LODCurve": 1,
+        "BasicApp_QuadTexture": true,
+        "BasicApp_TriTexture": false,
+        "BasicApp_MotionBlur": false,
+        "BasicApp_Color": {
+          "ease": "Linear",
+          "keys": [
+            [0, [1, 0.8, 0.4]],
+            [1, [1, 0.2, 0]]
+          ]
+        },
+        "BasicApp_Alpha": {
+          "ease": "Linear",
+          "keys": [
+            [0, 1],
+            [1, 0]
+          ]
+        },
+        "BasicApp_Size": {
+          "ease": "Linear",
+          "keys": [
+            [0, 1],
+            [1, 3]
+          ]
+        },
+        "BasicApp_HToVAspect": 1,
+        "BasicApp_Rotate": 0,
+        "BasicApp_TexName": "my_sprite",
+        "BasicApp_BlendInfo": ["SourceAlpha", "One"],
+        "BasicApp_UseCommonTexFrame": false,
+        "BasicApp_TexFrame": 0,
+        "BasicApp_CommonTexFrame": 0,
+        "BasicApp_FlipTexU": false,
+        "BasicApp_FlipTexV": false
+      }
+    }
+  ]
+}

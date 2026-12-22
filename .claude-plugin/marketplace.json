@@ -1,0 +1,14 @@
+{
+  "name": "freelancer",
+  "owner": {
+    "name": "Yuriy Alexeev"
+  },
+  "description": "Claude Code skills for Freelancer (Digital Anvil, 2003) asset pipelines.",
+  "plugins": [
+    {
+      "name": "freelancer",
+      "source": "./",
+      "description": "Skills that build Freelancer assets with the @treewyrm/freelancer library."
+    }
+  ]
+}
